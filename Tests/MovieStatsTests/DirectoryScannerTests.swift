@@ -18,7 +18,7 @@ struct DirectoryScannerTests {
     }
 
     @Test("Videos under Plex extras folders are filtered out of the catalog",
-          arguments: ["Featurettes", "Trailers", "Behind The Scenes", "Deleted Scenes"])
+          arguments: ["Featurettes", "Trailers", "Behind The Scenes", "Deleted Scenes", "Extras", "extras"])
     func extrasFoldersExcluded(folder: String) {
         let dir = TempDir()
         let main = dir.makeFile("Some Movie/Some Movie.mkv")

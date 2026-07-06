@@ -388,7 +388,12 @@ final class MovieStore {
             }
             defer { sqlite3_finalize(deleteStmt) }
             for path in stalePaths {
-                if let rootPrefix, path.hasPrefix(rootPrefix), fm.fileExists(atPath: path) {
+                // Spare only rows the scan would still catalog — a file
+                // that exists but is filtered by design (e.g. a legacy row
+                // under an Extras/ folder) must sweep, or it lingers forever.
+                if let rootPrefix, path.hasPrefix(rootPrefix),
+                   DirectoryScanner.wouldCatalog(path: path, rootPrefix: rootPrefix),
+                   fm.fileExists(atPath: path) {
                     continue
                 }
                 sqlite3_bind_text(deleteStmt, 1, path, -1, SQLITE_TRANSIENT)

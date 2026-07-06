@@ -322,6 +322,13 @@ The matcher auto-includes (pre-checks) rows that meet either:
 
 The `&`-vs-`and` folding is in `TitleSimilarity.normalize`.
 
+**A year is required on both sides.** A yearless file and a dateless
+TMDB entry used to compare as bare titles, so `Extras/Outtakes.mkv`
+"exactly matched" an obscure short titled "Outtakes" and Smart Import
+treated a bonus-disc extra as a main movie. Yearless files never
+auto-include (and never confident-match in Smart Import) — the
+manual-pick sheet is their path. `ConfidentMatchTests` pins this.
+
 ### 6.3 Subtitle handling: descriptors, collision suffixes, idx/sub pairs
 
 `SubtitleClassifier.parse(filename:)` extracts four things from a sub
@@ -680,10 +687,14 @@ Added June 2026, cribbing from Plex / Radarr / tinyMediaManager:
 - **Mid-scan mutations are safe by verification, not blocking.** The
   reconcile sweep (`MovieStore.replaceAll(_:verifyingRemovalsUnder:)`)
   stats each would-be-deleted row first: a row missing from the walk
-  snapshot whose file still exists under the root is a mid-walk Rename
-  Library apply, and is kept (its row is the only copy of the TMDB
-  match / watch state). Rows outside the root are still swept so
-  directory switches work. Side effect, accepted: a rename or delete
+  snapshot whose file still exists under the root **and would still be
+  cataloged by the scanner** (`DirectoryScanner.wouldCatalog` — movie
+  extension, not under an extras folder) is a mid-walk Rename Library
+  apply, and is kept (its row is the only copy of the TMDB match /
+  watch state). The would-catalog check matters: without it, a legacy
+  row under an `Extras/` dir would be spared forever once `extras`
+  joined the scanner's filter set. Rows outside the root are still
+  swept so directory switches work. Side effect, accepted: a rename or delete
   landing mid-walk can leave a metadata-less ghost row at the old path
   until the next rescan removes it. Probe results for renamed/deleted
   files UPDATE-no-op harmlessly. And an *empty* walk of a vanished
@@ -789,7 +800,12 @@ Key decisions (match the user's spec + the clarifying answers):
   attribution — and renders a purpose-built list so the final selection is
   readable. Defaults: each non-main video → **Extra**, except ones whose
   path reads as a `sample` → **Delete**. Only subfolder buckets with a
-  matched main *and* something else to decide are shown.
+  matched main *and* something else to decide are shown. The review's
+  inventory comes from the **raw** `FileScanner` walk, not
+  `DirectoryScanner.scan` — the scanner's extras-folder filter keeps
+  `Extras/`-nested videos out of the match pipeline (they can never be
+  candidates or TMDB-matched), but the review pane must still see them
+  to offer the Extra/Delete decision. Don't "unify" the two walks.
 
 ---
 

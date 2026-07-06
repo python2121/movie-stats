@@ -22,6 +22,7 @@ enum DirectoryScanner {
     static let extrasFolderNames: Set<String> = [
         "behind the scenes",
         "deleted scenes",
+        "extras",
         "featurettes",
         "interviews",
         "scenes",
@@ -46,6 +47,17 @@ enum DirectoryScanner {
             onFound(found)
         }
         return all.filter { isMainMovie($0.path, rootPrefix: rootPrefix) }
+    }
+
+    /// Whether a file at `path` would be cataloged by a scan rooted at
+    /// `rootPrefix`: movie extension and not nested in an extras folder.
+    /// Used by the reconcile sweep (`MovieStore.replaceAll`) to distinguish
+    /// a row renamed mid-walk (file exists AND still qualifies → spare)
+    /// from one the scan filters by design, like a legacy row under an
+    /// `Extras/` dir (file exists but no longer qualifies → sweep).
+    static func wouldCatalog(path: String, rootPrefix: String) -> Bool {
+        movieExtensions.contains((path as NSString).pathExtension.lowercased())
+            && isMainMovie(path, rootPrefix: rootPrefix)
     }
 
     /// Whether `path` is a main library movie rather than a video nested in

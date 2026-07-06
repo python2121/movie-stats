@@ -134,6 +134,12 @@ final class MatcherModel {
         /// the years agree and the titles are at least `fuzzyTitleThreshold`
         /// similar. `candidateYear` is the caller's best year for the
         /// candidate (e.g. `preferredYear ?? candidate.year`).
+        ///
+        /// A year is required on BOTH sides: without that, a yearless file
+        /// and a dateless TMDB entry compare as bare titles, so
+        /// `Extras/Outtakes.mkv` "exactly matches" some obscure short titled
+        /// "Outtakes" and auto-imports as a movie. No year, no confidence —
+        /// the manual-pick sheet is the path for yearless files.
         static func isConfidentMatch(
             parsedTitle: String,
             parsedYear: Int?,
@@ -141,12 +147,12 @@ final class MatcherModel {
             candidateTitle: String,
             candidateYear: String?
         ) -> Bool {
-            let candidateDisplay = candidateYear.map { "\(candidateTitle) (\($0))" } ?? candidateTitle
-            if candidateDisplay == fileDisplayTitle { return true }
             guard let parsedYear,
                   let candYearStr = candidateYear,
-                  let candYear = Int(candYearStr),
-                  parsedYear == candYear else { return false }
+                  let candYear = Int(candYearStr)
+            else { return false }
+            if "\(candidateTitle) (\(candYearStr))" == fileDisplayTitle { return true }
+            guard parsedYear == candYear else { return false }
             return TitleSimilarity.ratio(parsedTitle, candidateTitle) >= fuzzyTitleThreshold
         }
 

@@ -511,6 +511,11 @@ final class SmartImportModel {
     /// to decide on. Excludes the synthetic root bucket and single-main
     /// folders (nothing to review there).
     private func buildReviewGroups(watchDir: String) {
+        // Deliberately the RAW walk, not DirectoryScanner.scan: the scanner's
+        // extras-folder filter keeps Extras/-nested videos out of the *match*
+        // pipeline, but the review pane exists precisely to decide what
+        // happens to those files — swap this to the filtered scan and they
+        // silently ride into the library unreviewed.
         let videos = FileScanner.scan(
             directory: URL(fileURLWithPath: watchDir),
             extensions: DirectoryScanner.movieExtensions

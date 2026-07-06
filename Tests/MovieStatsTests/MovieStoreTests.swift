@@ -177,6 +177,33 @@ struct MovieStoreTests {
         #expect(healed.first?.tmdbId == 603)
     }
 
+    @Test("Verified sweep does not spare files the scan filters by design (Extras/)")
+    func replaceAllSweepsFilteredExtras() throws {
+        let (store, dir) = try makeStore()
+        let root = dir.absolute("library")
+        let main = dir.makeFile("library/Movie (2020)/Movie (2020).mkv")
+        let extra = dir.makeFile("library/Movie (2020)/Extras/Outtakes.mkv")
+
+        // Legacy state: the extra was cataloged before 'extras' joined the
+        // scanner's filter set.
+        try store.replaceAll(
+            [scanned(main, filename: "Movie (2020).mkv"),
+             scanned(extra, filename: "Outtakes.mkv")],
+            verifyingRemovalsUnder: root
+        )
+        #expect(try store.allMovies().count == 2)
+
+        // A fresh walk no longer yields the extra. Its file still exists,
+        // but the sweep must not spare it — filtered by design, not renamed.
+        try store.replaceAll(
+            [scanned(main, filename: "Movie (2020).mkv")],
+            verifyingRemovalsUnder: root
+        )
+        let movies = try store.allMovies()
+        #expect(movies.count == 1)
+        #expect(movies.first?.path == main)
+    }
+
     @Test("Verified sweep still removes rows outside the scan root (directory switch)")
     func replaceAllSweepsOtherRoots() throws {
         let (store, dir) = try makeStore()
