@@ -49,4 +49,22 @@ struct DirectoryScannerTests {
         let found = DirectoryScanner.scan(directory: dir.url).map(\.path)
         #expect(found.contains(p))
     }
+
+    @Test("onFound reports a running count of main movies, extras excluded")
+    func onFoundCountsMainMoviesOnly() {
+        let dir = TempDir()
+        dir.makeFile("Movie A (2020)/Movie A (2020).mkv")
+        dir.makeFile("Movie B (2021)/Movie B (2021).mkv")
+        dir.makeFile("Movie B (2021)/Featurettes/making-of.mkv")
+        dir.makeFile("Movie B (2021)/poster.jpg")
+        dir.makeFile("loose.mp4")
+
+        var counts: [Int] = []
+        let found = DirectoryScanner.scan(directory: dir.url) { counts.append($0) }
+
+        // The counter matches what the scan returns: the extra and the
+        // non-video never tick it.
+        #expect(found.count == 3)
+        #expect(counts == [1, 2, 3])
+    }
 }

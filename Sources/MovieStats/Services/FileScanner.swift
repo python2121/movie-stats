@@ -17,7 +17,15 @@ struct ScannedFile: Identifiable, Hashable, Sendable {
 enum FileScanner {
     /// Returns every regular file under `url` (including subfolders) whose
     /// extension is in `extensions` (compared case-insensitively).
-    static func scan(directory url: URL, extensions: Set<String>) -> [ScannedFile] {
+    ///
+    /// `onMatch` fires synchronously on the walking thread for each file as
+    /// it's found — callers that need it elsewhere (a live UI counter) hop
+    /// themselves.
+    static func scan(
+        directory url: URL,
+        extensions: Set<String>,
+        onMatch: ((ScannedFile) -> Void)? = nil
+    ) -> [ScannedFile] {
         let fileManager = FileManager.default
         let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey]
 
@@ -36,13 +44,13 @@ enum FileScanner {
             let values = try? fileURL.resourceValues(forKeys: Set(keys))
             guard values?.isRegularFile == true else { continue }
 
-            results.append(
-                ScannedFile(
-                    filename: fileURL.lastPathComponent,
-                    path: fileURL.path,
-                    size: Int64(values?.fileSize ?? 0)
-                )
+            let file = ScannedFile(
+                filename: fileURL.lastPathComponent,
+                path: fileURL.path,
+                size: Int64(values?.fileSize ?? 0)
             )
+            results.append(file)
+            onMatch?(file)
         }
         return results
     }

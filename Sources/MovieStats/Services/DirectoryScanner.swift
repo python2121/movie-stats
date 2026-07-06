@@ -30,17 +30,32 @@ enum DirectoryScanner {
         "other",
     ]
 
-    static func scan(directory url: URL) -> [ScannedFile] {
-        let all = FileScanner.scan(directory: url, extensions: movieExtensions)
+    /// `onFound` fires synchronously on the walking thread with the running
+    /// count of main movies (extras already excluded, so the number matches
+    /// what the scan will return) — drives the strip's live counter.
+    static func scan(
+        directory url: URL,
+        onFound: ((Int) -> Void)? = nil
+    ) -> [ScannedFile] {
         let rootPath = url.standardizedFileURL.path
         let rootPrefix = rootPath.hasSuffix("/") ? rootPath : rootPath + "/"
-        return all.filter { file in
-            guard file.path.hasPrefix(rootPrefix) else { return true }
-            let relative = String(file.path.dropFirst(rootPrefix.count))
-            // Drop the filename itself — only intermediate folder
-            // components are relevant to the extras check.
-            let folders = relative.split(separator: "/").dropLast()
-            return !folders.contains { extrasFolderNames.contains($0.lowercased()) }
+        var found = 0
+        let all = FileScanner.scan(directory: url, extensions: movieExtensions) { file in
+            guard let onFound, isMainMovie(file.path, rootPrefix: rootPrefix) else { return }
+            found += 1
+            onFound(found)
         }
+        return all.filter { isMainMovie($0.path, rootPrefix: rootPrefix) }
+    }
+
+    /// Whether `path` is a main library movie rather than a video nested in
+    /// a Plex-style extras folder (see `extrasFolderNames`).
+    private static func isMainMovie(_ path: String, rootPrefix: String) -> Bool {
+        guard path.hasPrefix(rootPrefix) else { return true }
+        let relative = String(path.dropFirst(rootPrefix.count))
+        // Drop the filename itself — only intermediate folder
+        // components are relevant to the extras check.
+        let folders = relative.split(separator: "/").dropLast()
+        return !folders.contains { extrasFolderNames.contains($0.lowercased()) }
     }
 }

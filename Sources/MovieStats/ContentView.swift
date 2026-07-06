@@ -2510,9 +2510,13 @@ private struct ScanStatusBar: View {
             } else {
                 ProgressView()
                     .controlSize(.small)
-                Text("Scanning directory for movie files…")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    model.scanFoundCount > 0
+                        ? "Scanning directory… \(model.scanFoundCount) movies found"
+                        : "Scanning directory for movie files…"
+                )
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
             }
 
             Spacer(minLength: 12)

@@ -39,12 +39,14 @@ struct AppModelScanTests {
 
         await model.rescan()
         #expect(model.movies.count == 3)
+        #expect(model.scanFoundCount == 3)
         #expect(!model.isScanning)
         #expect(!model.isProbing)
 
         try FileManager.default.removeItem(atPath: loosePath)
         await model.rescan()
         #expect(model.movies.count == 2)
+        #expect(model.scanFoundCount == 2)
         #expect(!model.movies.contains { $0.filename == looseName })
     }
 

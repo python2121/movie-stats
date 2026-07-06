@@ -40,6 +40,12 @@ final class AppModel {
     /// shown in the scanning progress sheet.
     private(set) var currentProbePath: String?
 
+    /// Running count of main movies found by the in-flight directory walk —
+    /// drives the strip's live counter during the phase that has no
+    /// denominator for a real progress bar. Holds the final count once the
+    /// walk lands.
+    private(set) var scanFoundCount = 0
+
     /// True while any scan/probe pass is running — the single source for the
     /// status strip and the Rescan/Reprobe gating in the toolbar and menu.
     /// (`isScanning` alone is not "walk phase": it stays true through a
@@ -353,11 +359,27 @@ final class AppModel {
         // handles the new root itself.
         let rootPath = directoryPath
         let url = URL(fileURLWithPath: rootPath)
+
+        // Bridge the walk's synchronous per-file callback back to the main
+        // actor for the strip's live counter. An AsyncStream keeps the
+        // detached side free of actor hops; the consumer runs here.
+        scanFoundCount = 0
+        let (foundStream, foundContinuation) = AsyncStream.makeStream(of: Int.self)
+        let counterTask = Task { [weak self] in
+            for await found in foundStream {
+                self?.scanFoundCount = found
+            }
+        }
         let (scanned, subtitles) = await Task.detached(priority: .userInitiated) {
-            let videos = DirectoryScanner.scan(directory: url)
+            let videos = DirectoryScanner.scan(directory: url) { foundContinuation.yield($0) }
             let subs = SubtitleScanner.scan(directory: url, videos: videos)
+            foundContinuation.finish()
             return (videos, subs)
         }.value
+        // Drain the consumer before pinning the final value so a buffered
+        // stale count can't land after it.
+        await counterTask.value
+        scanFoundCount = scanned.count
 
         // A vanished root (unmounted SMB share) yields an empty walk that
         // would reconcile the entire library away — probed metadata, TMDB
