@@ -133,4 +133,69 @@ struct MovieStoreTests {
         let reopened = try MovieStore(url: url)
         #expect(try reopened.allMovies().count == 1)
     }
+
+    @Test("Verified sweep spares a row renamed mid-walk; the ghost heals next pass")
+    func replaceAllSparesRenamedRow() throws {
+        let (store, dir) = try makeStore()
+        let root = dir.absolute("library")
+        let fm = FileManager.default
+        let oldPath = dir.makeFile("library/Old.Name.1999/movie.mkv")
+
+        try store.replaceAll(
+            [scanned(oldPath, filename: "movie.mkv")],
+            verifyingRemovalsUnder: root
+        )
+        try store.setTMDBMatch(forPath: oldPath, tmdbID: 603, confirmedYear: 1999, customEdition: nil)
+
+        // A Rename Library apply lands while a scan's walk is in flight:
+        // file and row both move to the canonical path…
+        dir.makeDir("library/New Name (1999)")
+        let newPath = dir.absolute("library/New Name (1999)/New Name (1999).mkv")
+        try fm.moveItem(atPath: oldPath, toPath: newPath)
+        try store.updatePath(oldPath: oldPath, newPath: newPath, newFilename: "New Name (1999).mkv")
+
+        // …then the walk's stale snapshot (still naming the old path) commits.
+        try store.replaceAll(
+            [scanned(oldPath, filename: "movie.mkv")],
+            verifyingRemovalsUnder: root
+        )
+
+        let movies = try store.allMovies()
+        let renamed = try #require(movies.first { $0.path == newPath })
+        #expect(renamed.tmdbId == 603)
+        // The stale snapshot re-inserted the old path as a metadata-less
+        // ghost — accepted, because the next fresh pass removes it:
+        #expect(movies.contains { $0.path == oldPath })
+
+        try store.replaceAll(
+            [scanned(newPath, filename: "New Name (1999).mkv")],
+            verifyingRemovalsUnder: root
+        )
+        let healed = try store.allMovies()
+        #expect(healed.count == 1)
+        #expect(healed.first?.path == newPath)
+        #expect(healed.first?.tmdbId == 603)
+    }
+
+    @Test("Verified sweep still removes rows outside the scan root (directory switch)")
+    func replaceAllSweepsOtherRoots() throws {
+        let (store, dir) = try makeStore()
+        let pathA = dir.makeFile("rootA/Movie.2000/Movie.2000.mkv")
+        try store.replaceAll(
+            [scanned(pathA, filename: "Movie.2000.mkv")],
+            verifyingRemovalsUnder: dir.absolute("rootA")
+        )
+
+        // Switch library roots: rootA's file still exists on disk, but it's
+        // outside the new root, so the sweep must drop it.
+        let pathB = dir.makeFile("rootB/Other.2001/Other.2001.mkv")
+        try store.replaceAll(
+            [scanned(pathB, filename: "Other.2001.mkv")],
+            verifyingRemovalsUnder: dir.absolute("rootB")
+        )
+
+        let movies = try store.allMovies()
+        #expect(movies.count == 1)
+        #expect(movies.first?.path == pathB)
+    }
 }

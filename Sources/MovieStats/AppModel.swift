@@ -40,6 +40,12 @@ final class AppModel {
     /// shown in the scanning progress sheet.
     private(set) var currentProbePath: String?
 
+    /// True while any scan/probe pass is running — the single source for the
+    /// status strip and the Rescan/Reprobe gating in the toolbar and menu.
+    /// (`isScanning` alone is not "walk phase": it stays true through a
+    /// rescan's probe phase, while a reprobe pass never sets it.)
+    var isScanActive: Bool { isScanning || isProbing }
+
     /// True when an `ffprobe` binary is available (bundled or via Homebrew).
     /// Used to surface a hint banner if it isn't.
     var ffprobeAvailable: Bool { MediaProbe.locateBinary() != nil }
@@ -142,24 +148,40 @@ final class AppModel {
     /// Library → Open Recent menu.
     private(set) var recentDirectories: [String]
 
-    init() {
-        directoryPath = UserDefaults.standard.string(forKey: Self.directoryKey) ?? ""
-        recentDirectories = UserDefaults.standard.stringArray(forKey: Self.recentsKey) ?? []
+    /// Designated initializer taking an explicit store — the test seam,
+    /// mirroring `MovieStore.init(url:)`. Tests pass a temp-file store so
+    /// they never open the real Application Support database. Reads nothing
+    /// from UserDefaults (starts with no directory), so tests are
+    /// deterministic; the app path is `convenience init()` below. A store
+    /// whose initial read fails is discarded — running write paths against
+    /// a database we can't read would reconcile blind.
+    init(store: MovieStore?) {
+        directoryPath = ""
+        recentDirectories = []
+        if let store {
+            do {
+                // Load the previous scan straight from disk — no rescan needed.
+                movies = try store.allMovies()
+                extras = (try? store.allExtras()) ?? []
+                self.store = store
+            } catch {
+                self.store = nil
+                lastError = "\(error)"
+            }
+        } else {
+            self.store = nil
+        }
+    }
 
-        // Open the store once. If opening or the initial load fails, surface
-        // the error and run without a backing store.
-        let openedStore: MovieStore?
+    convenience init() {
         do {
-            let store = try MovieStore()
-            // Load the previous scan straight from disk — no rescan needed.
-            movies = try store.allMovies()
-            extras = (try? store.allExtras()) ?? []
-            openedStore = store
+            self.init(store: try MovieStore())
         } catch {
-            openedStore = nil
+            self.init(store: nil)
             lastError = "\(error)"
         }
-        self.store = openedStore
+        directoryPath = UserDefaults.standard.string(forKey: Self.directoryKey) ?? ""
+        recentDirectories = UserDefaults.standard.stringArray(forKey: Self.recentsKey) ?? []
     }
 
     // MARK: - Derived stats
@@ -243,13 +265,76 @@ final class AppModel {
         }
     }
 
+    /// Tail of the scan/probe pass queue. Every new request chains behind
+    /// the pass currently running (after nudging it to wind down via
+    /// `cancelRequested`), so passes never overlap and every caller's await
+    /// covers a full pass that started at or after their request — necessary
+    /// now that the scan UI is a non-modal strip and a directory switch or
+    /// an import's post-move refresh can land mid-scan. The chain matters
+    /// for correctness, not just politeness: `ImportSession.moveToLibrary`
+    /// awaits `rescan()` and then re-applies TMDB matches by path; if its
+    /// await could return before a pass actually ran, those UPDATEs would
+    /// silently no-op against rows that aren't in the table yet.
+    private var scanTask: Task<Void, Never>?
+
+    private enum PassKind { case scan, reprobe }
+
+    /// Monotonic id per enqueued (non-coalesced) pass — lets the enqueuer
+    /// detect "nothing was queued after mine", so only the queue's tail
+    /// posts the scan-finished notification. Internal read so tests can
+    /// assert coalescing (a coalesced request doesn't bump it).
+    private(set) var passGeneration = 0
+
+    /// Kind of the pass that is enqueued but not yet started, if any.
+    private var queuedPassKind: PassKind?
+
     /// Rescans the current directory: crawls the filesystem off the main
     /// actor, reconciles the database (new files added, missing files
     /// removed, existing files keep their probed metadata), then starts a
     /// probing pass for any rows still missing metadata.
+    ///
+    /// If a pass is already running, it's asked to cancel (in-flight probes
+    /// finish, nothing new is scheduled) and this pass queues behind it.
     func rescan() async {
-        guard let store, hasDirectory, !isScanning else { return }
+        guard let store, hasDirectory else { return }
+        await enqueuePass(.scan) { await self.runScanPass(store: store) }
+    }
 
+    /// Chains `pass` behind whatever is currently running and awaits it.
+    /// Passes are strictly serialized; a running pass is asked to wind down
+    /// first so the queue drains quickly. A request arriving while a
+    /// same-kind pass is queued but not yet started just awaits that pass —
+    /// it reads `directoryPath` when it runs, so one queued pass satisfies
+    /// every caller that arrives before it starts (N clicks through Open
+    /// Recent cost one walk, not N).
+    private func enqueuePass(
+        _ kind: PassKind,
+        _ pass: @escaping @MainActor () async -> Void
+    ) async {
+        if isScanning || isProbing {
+            cancelRequested = true
+        }
+        if queuedPassKind == kind, let tail = scanTask {
+            await tail.value
+            return
+        }
+        passGeneration += 1
+        let generation = passGeneration
+        let previous = scanTask
+        queuedPassKind = kind
+        let task = Task {
+            await previous?.value
+            self.queuedPassKind = nil
+            await pass()
+        }
+        scanTask = task
+        await task.value
+        if kind == .scan, passGeneration == generation {
+            notifyScanFinished()
+        }
+    }
+
+    private func runScanPass(store: MovieStore) async {
         isScanning = true
         lastError = nil
         cancelRequested = false
@@ -261,18 +346,30 @@ final class AppModel {
         defer {
             isScanning = false
             ProcessInfo.processInfo.endActivity(activity)
-            notifyScanFinished()
         }
 
-        let url = URL(fileURLWithPath: directoryPath)
+        // One root per pass: a mid-walk directory switch must not mix this
+        // pass's walk with the new root's reconcile — the queued switch pass
+        // handles the new root itself.
+        let rootPath = directoryPath
+        let url = URL(fileURLWithPath: rootPath)
         let (scanned, subtitles) = await Task.detached(priority: .userInitiated) {
             let videos = DirectoryScanner.scan(directory: url)
             let subs = SubtitleScanner.scan(directory: url, videos: videos)
             return (videos, subs)
         }.value
 
+        // A vanished root (unmounted SMB share) yields an empty walk that
+        // would reconcile the entire library away — probed metadata, TMDB
+        // matches, and watch state with it. Bail instead of committing.
+        if scanned.isEmpty, !movies.isEmpty,
+           !FileManager.default.fileExists(atPath: rootPath) {
+            lastError = "\(rootPath) isn't reachable — is the volume mounted? Scan aborted; the library was left untouched."
+            return
+        }
+
         do {
-            try store.replaceAll(scanned)
+            try store.replaceAll(scanned, verifyingRemovalsUnder: rootPath)
             try store.replaceAllSubtitleFiles(subtitles)
             movies = try store.allMovies()
             extras = (try? store.allExtras()) ?? []
@@ -293,6 +390,10 @@ final class AppModel {
     /// the same path as a normal probe pass.
     func reprobeAll() async {
         guard let store else { return }
+        await enqueuePass(.reprobe) { await self.runReprobePass(store: store) }
+    }
+
+    private func runReprobePass(store: MovieStore) async {
         cancelRequested = false
         do {
             try store.clearAllMetadata()
@@ -413,9 +514,11 @@ final class AppModel {
     /// Posts a "scan finished" user notification, but only when the app is
     /// in the background — if the user is looking at the window they can
     /// already see the result. Guarded to the bundled .app: the
-    /// notification center API aborts in a bare `swift run` binary.
+    /// notification center API aborts in a bare `swift run` binary and in
+    /// the test runner (which *does* have a bundle identifier, so the check
+    /// is on the bundle URL, not the id).
     private func notifyScanFinished() {
-        guard Bundle.main.bundleIdentifier != nil,
+        guard Bundle.main.bundleURL.pathExtension == "app",
               !NSApplication.shared.isActive
         else { return }
         let count = movieCount

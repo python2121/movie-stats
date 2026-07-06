@@ -156,6 +156,9 @@ struct ContentView: View {
         // @Environment observable change — touching it here guarantees
         // ContentView re-renders (and the toolbar with it) when it flips.
         let _ = smartImport.pendingMatchCount
+        // Same trick for the scan state: the Rescan toolbar item swaps its
+        // icon for a spinner and disables while a pass runs.
+        let _ = model.isScanActive
         return HStack(spacing: 0) {
             mainColumn
 
@@ -204,11 +207,19 @@ struct ContentView: View {
         // has no saved layout, so SwiftUI uses the default set (every item
         // without `showsByDefault: false`). Resets prior customizations.
         .toolbar(id: "main-v2") { toolbarContent }
-        // Window-wide ⌘F — expands (or refocuses) the list filter field.
+        // Window-wide ⌘F — expands the list filter field, or, when the field
+        // is already active, selects the current query so typing replaces it
+        // (standard find-field behavior).
         .background(
             Button("") {
-                searchExpanded = true
-                searchFocused = true
+                if searchFocused {
+                    // The focused field's editor is the first responder, so
+                    // this lands on the filter text.
+                    NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
+                } else {
+                    searchExpanded = true
+                    searchFocused = true
+                }
             }
             .keyboardShortcut("f")
             .opacity(0)
@@ -231,12 +242,19 @@ struct ContentView: View {
             }
         }
         .navigationSubtitle(librarySubtitle)
-        .sheet(isPresented: Binding(
-            get: { model.isScanning || model.isProbing },
-            set: { _ in }
-        )) {
-            ScanProgressSheet()
-                .environment(model)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Non-modal scan activity: the window stays interactive while a
+            // pass runs; rows and chips fill in live above the strip.
+            ZStack {
+                if model.isScanActive {
+                    ScanStatusBar()
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(
+                reduceMotion ? nil : .easeInOut(duration: 0.2),
+                value: model.isScanActive
+            )
         }
         .sheet(item: $selectedMovie) { movie in
             MovieDetailSheet(movie: movie) { selectedMovie = nil }
@@ -1253,9 +1271,17 @@ struct ContentView: View {
             Button {
                 Task { await model.rescan() }
             } label: {
-                Label("Rescan", systemImage: "arrow.clockwise")
+                if model.isScanActive {
+                    Label {
+                        Text("Rescan")
+                    } icon: {
+                        ProgressView().controlSize(.small)
+                    }
+                } else {
+                    Label("Rescan", systemImage: "arrow.clockwise")
+                }
             }
-            .disabled(!model.hasDirectory || model.isScanning)
+            .disabled(!model.hasDirectory || model.isScanActive)
             .help("Rescan the current directory")
         }
 
@@ -1265,7 +1291,7 @@ struct ContentView: View {
             } label: {
                 Label("Reprobe", systemImage: "waveform.badge.magnifyingglass")
             }
-            .disabled(!model.hasDirectory || model.isScanning || model.isProbing)
+            .disabled(!model.hasDirectory || model.isScanActive)
             .help("Re-read codec/resolution/HDR for every movie")
         }
 
@@ -2447,72 +2473,69 @@ private struct MovieDetailSheet: View {
     }
 }
 
-/// Modal progress sheet shown for the duration of a library scan + probe.
-/// Two phases: indeterminate during the directory walk, then a determinate
-/// progress bar with the file currently being probed.
-private struct ScanProgressSheet: View {
+/// Non-modal scan-activity strip pinned to the bottom of the main window
+/// for the duration of a library scan + probe. Two phases: indeterminate
+/// during the directory walk, then a determinate bar with the file
+/// currently being probed. Branches on `isProbing` (not `isScanning`,
+/// which stays true across the whole rescan including the probe phase).
+private struct ScanStatusBar: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Scanning library")
-                .font(.headline)
-
-            if model.isScanning {
-                ProgressView()
-                    .progressViewStyle(.linear)
-                Text("Scanning directory for movie files…")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
+        HStack(spacing: 10) {
+            if model.isProbing {
                 ProgressView(
                     value: Double(model.probedCount),
                     total: Double(max(model.probeTotal, 1))
                 )
                 .progressViewStyle(.linear)
+                .frame(width: 180)
 
-                HStack {
-                    Text("Reading metadata")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text("\(model.probedCount) / \(model.probeTotal)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
+                Text("Reading metadata")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                Text("\(model.probedCount) / \(model.probeTotal)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
 
                 if let path = model.currentProbePath {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(URL(fileURLWithPath: path).lastPathComponent)
-                            .font(.callout)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                        Text(path)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-
-            HStack {
-                if model.cancelRequested {
-                    Text("Finishing the files already in flight…")
+                    Text(URL(fileURLWithPath: path).lastPathComponent)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(path)
                 }
-                Spacer()
-                Button("Cancel") { model.cancelScan() }
-                    .keyboardShortcut(.cancelAction)
-                    .disabled(model.cancelRequested)
-                    .help("Stop after the files currently being read — already-probed metadata is kept, and the next Rescan resumes from here")
+            } else {
+                ProgressView()
+                    .controlSize(.small)
+                Text("Scanning directory for movie files…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
+
+            Spacer(minLength: 12)
+
+            if model.cancelRequested {
+                Text("Finishing the files already in flight…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            // Deliberately NO .keyboardShortcut(.cancelAction): the strip
+            // lives in a fully interactive window, so a window-wide Escape
+            // binding would hijack Escape from the filter field / popovers
+            // and silently cancel a long probe pass.
+            Button("Cancel") { model.cancelScan() }
+                .controlSize(.small)
+                .disabled(model.cancelRequested)
+                .help("Stop after the files currently being read — already-probed metadata is kept, and the next Rescan resumes from here")
         }
-        .padding(20)
-        .frame(width: 480)
-        .interactiveDismissDisabled()
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
     }
 }
 

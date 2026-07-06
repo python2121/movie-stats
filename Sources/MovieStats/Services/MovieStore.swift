@@ -304,7 +304,16 @@ final class MovieStore {
     /// transaction. New paths are inserted; existing paths get filename/size
     /// refreshed but keep their probed metadata; paths that weren't seen this
     /// pass are deleted (they disappeared from disk).
-    func replaceAll(_ files: [ScannedFile]) throws {
+    ///
+    /// `verifyingRemovalsUnder`: scans are non-modal, so a Rename Library
+    /// apply (or a delete) can land between the walk snapshot and this
+    /// commit. A row the snapshot doesn't know about but whose file still
+    /// exists under the scan root is a mid-walk rename, not a removal —
+    /// keep it (its metadata is the only copy of the TMDB match / watch
+    /// state). Rows outside the root are still swept so switching library
+    /// directories works. The stat cost applies only to rows about to be
+    /// deleted — normally zero to a handful.
+    func replaceAll(_ files: [ScannedFile], verifyingRemovalsUnder root: String? = nil) throws {
         try exec("BEGIN IMMEDIATE TRANSACTION;")
         do {
             let now = Date().timeIntervalSince1970
@@ -353,15 +362,40 @@ final class MovieStore {
                 sqlite3_reset(stmt)
             }
 
-            // Anything not touched in this pass is gone from disk.
+            // Anything not touched in this pass is gone from disk — unless
+            // it was renamed into place mid-walk (see doc comment).
+            var staleStmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, "SELECT path FROM movies WHERE date_scanned < ?;", -1, &staleStmt, nil) == SQLITE_OK else {
+                throw MovieStoreError.prepare(lastErrorMessage())
+            }
+            defer { sqlite3_finalize(staleStmt) }
+            sqlite3_bind_double(staleStmt, 1, now)
+            var stalePaths: [String] = []
+            while sqlite3_step(staleStmt) == SQLITE_ROW {
+                if let cString = sqlite3_column_text(staleStmt, 0) {
+                    stalePaths.append(String(cString: cString))
+                }
+            }
+
+            let rootPrefix = root.map { path in
+                let standardized = URL(fileURLWithPath: path).standardizedFileURL.path
+                return standardized.hasSuffix("/") ? standardized : standardized + "/"
+            }
+            let fm = FileManager.default
             var deleteStmt: OpaquePointer?
-            guard sqlite3_prepare_v2(db, "DELETE FROM movies WHERE date_scanned < ?;", -1, &deleteStmt, nil) == SQLITE_OK else {
+            guard sqlite3_prepare_v2(db, "DELETE FROM movies WHERE path = ?;", -1, &deleteStmt, nil) == SQLITE_OK else {
                 throw MovieStoreError.prepare(lastErrorMessage())
             }
             defer { sqlite3_finalize(deleteStmt) }
-            sqlite3_bind_double(deleteStmt, 1, now)
-            guard sqlite3_step(deleteStmt) == SQLITE_DONE else {
-                throw MovieStoreError.exec(lastErrorMessage())
+            for path in stalePaths {
+                if let rootPrefix, path.hasPrefix(rootPrefix), fm.fileExists(atPath: path) {
+                    continue
+                }
+                sqlite3_bind_text(deleteStmt, 1, path, -1, SQLITE_TRANSIENT)
+                guard sqlite3_step(deleteStmt) == SQLITE_DONE else {
+                    throw MovieStoreError.exec(lastErrorMessage())
+                }
+                sqlite3_reset(deleteStmt)
             }
 
             try exec("COMMIT;")

@@ -651,10 +651,44 @@ Added June 2026, cribbing from Plex / Radarr / tinyMediaManager:
   toolbar action also lives in the Library menu — keep both in sync.
 - **Window shortcuts use ⌥⌘1/2/3, not ⇧⌘** — ⇧⌘3/4/5 are the system
   screenshot shortcuts and never reach the app.
-- **The scan sheet is cancellable** (`AppModel.cancelRequested`): Cancel
-  stops scheduling new ffprobe tasks; in-flight ones finish; unprobed
-  rows keep `probed_at` NULL so the next Rescan resumes where it left
-  off. Escape maps to Cancel via `.keyboardShortcut(.cancelAction)`.
+- **Scans are non-modal.** Scan/probe progress is a bottom status strip
+  (`ScanStatusBar` in `ContentView.swift`), not a sheet — the window
+  stays fully interactive while rows/chips fill in live. The strip
+  branches on `isProbing`, not `isScanning` (which stays true across
+  the whole pass, probe included; a reprobe pass never sets it —
+  `isScanActive` is the "any pass running" property the UI gates on).
+  Cancel (`AppModel.cancelRequested`) stops scheduling new ffprobe
+  tasks; in-flight ones finish; unprobed rows keep `probed_at` NULL so
+  the next Rescan resumes where it left off. The strip's Cancel
+  deliberately has NO Escape shortcut — a window-wide `.cancelAction`
+  would hijack Escape from the filter field and silently cancel a
+  long probe.
+- **The scan pass queue** (`AppModel.enqueuePass`): because the window
+  is interactive mid-scan, `rescan()`/`reprobeAll()` requests are
+  serialized — a new request nudges the running pass to wind down via
+  `cancelRequested` and chains behind it, so passes never overlap and
+  every caller's await covers a full pass started at or after its
+  request. That property is load-bearing: `ImportSession.moveToLibrary`
+  awaits `rescan()` then re-applies TMDB matches by path — an early
+  return would make those UPDATEs miss rows not yet in the table.
+  Same-kind requests arriving while a pass is queued-but-not-started
+  coalesce into it (N Open Recent hops cost one walk, not N; the
+  queued pass reads `directoryPath` when it runs). Only the queue's
+  tail posts the scan-finished notification. A user Cancel applies to
+  the *current* pass; a queued pass still runs (it's there because an
+  import or directory switch needs it). Covered by `AppModelScanTests`.
+- **Mid-scan mutations are safe by verification, not blocking.** The
+  reconcile sweep (`MovieStore.replaceAll(_:verifyingRemovalsUnder:)`)
+  stats each would-be-deleted row first: a row missing from the walk
+  snapshot whose file still exists under the root is a mid-walk Rename
+  Library apply, and is kept (its row is the only copy of the TMDB
+  match / watch state). Rows outside the root are still swept so
+  directory switches work. Side effect, accepted: a rename or delete
+  landing mid-walk can leave a metadata-less ghost row at the old path
+  until the next rescan removes it. Probe results for renamed/deleted
+  files UPDATE-no-op harmlessly. And an *empty* walk of a vanished
+  root (unmounted SMB share) aborts the pass with an error instead of
+  reconciling the whole library away.
 - Menu-item ellipsis rule applied: "…" only on items needing further
   input (Open Directory…, Import…); informational windows (Reports,
   Collections, Insights) get none. The default Help menu is removed
@@ -980,6 +1014,18 @@ no full Xcode**, and:
   path; the app's `init()` is now a `convenience` that points at
   Application Support. Tests pass a throwaway temp file so they never
   touch the real library.
+- `AppModel.init(store:)` — same pattern one level up: designated init
+  taking an explicit (temp-file) store, app uses `convenience init()`.
+  Lets `AppModelScanTests` run the real scan/probe pass queue against a
+  `TempDir` library. The designated init reads **nothing** from
+  UserDefaults (`directoryPath` starts empty — the convenience init
+  reads the persisted values), so tests are deterministic; assigning
+  `directoryPath` in a test does still write the test runner's own
+  defaults domain, which is harmless. **Never construct a plain
+  `AppModel()` in tests** — it opens the user's real Application
+  Support database, and a rescan against a temp `directoryPath` would
+  reconcile (wipe) the real `movies` table. `passGeneration` is
+  internal-read so tests can assert request coalescing.
 - `TitleSimilarity` (in `MatcherModel.swift`) was made module-internal
   (was `private`) so the suite can exercise the &/and folding + 0.80
   fuzzy threshold directly. Still file-scoped otherwise.

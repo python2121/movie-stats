@@ -172,11 +172,11 @@ private struct LibraryCommands: Commands {
 
             Button("Rescan") { Task { await model.rescan() } }
                 .keyboardShortcut("r")
-                .disabled(!model.hasDirectory || model.isScanning)
+                .disabled(!model.hasDirectory || model.isScanActive)
 
             Button("Reprobe All") { Task { await model.reprobeAll() } }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
-                .disabled(!model.hasDirectory || model.isScanning || model.isProbing)
+                .disabled(!model.hasDirectory || model.isScanActive)
 
             Divider()
 
