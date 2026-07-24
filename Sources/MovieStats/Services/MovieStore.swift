@@ -672,6 +672,24 @@ final class MovieStore {
         guard sqlite3_step(stmt) == SQLITE_DONE else {
             throw MovieStoreError.exec(lastErrorMessage())
         }
+
+        // Extras attributed to this movie surface in the UI keyed by TMDB
+        // id, so a fresh match flows through immediately instead of waiting
+        // for the next rescan's reconcile to re-resolve it.
+        var extrasStmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "UPDATE extras SET parent_tmdb_id = ? WHERE parent_movie_path = ?;", -1, &extrasStmt, nil) == SQLITE_OK else {
+            throw MovieStoreError.prepare(lastErrorMessage())
+        }
+        defer { sqlite3_finalize(extrasStmt) }
+        if let tmdbID {
+            sqlite3_bind_int64(extrasStmt, 1, Int64(tmdbID))
+        } else {
+            sqlite3_bind_null(extrasStmt, 1)
+        }
+        sqlite3_bind_text(extrasStmt, 2, path, -1, SQLITE_TRANSIENT)
+        guard sqlite3_step(extrasStmt) == SQLITE_DONE else {
+            throw MovieStoreError.exec(lastErrorMessage())
+        }
     }
 
     /// Inserts (or replaces) the full TMDB detail for `tmdb_id`. Complex
@@ -908,6 +926,85 @@ final class MovieStore {
         sqlite3_bind_double(stmt, 7, extra.addedAt)
         guard sqlite3_step(stmt) == SQLITE_DONE else {
             throw MovieStoreError.exec(lastErrorMessage())
+        }
+    }
+
+    /// Rescan-time reconcile of the `extras` table for rows under `root`.
+    ///
+    /// Upserts every walk-discovered extra — preserving the original
+    /// `added_at`, and preferring existing attribution over a failed fresh
+    /// one (an import-time row's parent survives even when the pure scanner
+    /// couldn't re-derive it, e.g. a multi-video wrapper). `parent_tmdb_id`
+    /// is resolved from the movies table here because the walk can't see
+    /// TMDB matches; call this *after* `replaceAll` so that lookup reads
+    /// this pass's rows.
+    ///
+    /// Then sweeps rows under the root the walk didn't find — sparing, like
+    /// `replaceAll`, a row whose file still exists and would still land in
+    /// the walk's extras half (moved into place mid-walk). Rows outside the
+    /// root (a previous library root) are left untouched so switching back
+    /// restores them.
+    func reconcileExtras(_ discovered: [ExtraFile], underRoot root: String) throws {
+        let standardized = URL(fileURLWithPath: root).standardizedFileURL.path
+        let rootPrefix = standardized.hasSuffix("/") ? standardized : standardized + "/"
+
+        try exec("BEGIN IMMEDIATE TRANSACTION;")
+        do {
+            var existing: [String: ExtraFile] = [:]
+            for extra in try queryExtras(
+                sql: """
+                    SELECT path, parent_movie_path, parent_tmdb_id,
+                           category, filename, size, added_at
+                    FROM extras;
+                    """,
+                bind: { _ in }
+            ) {
+                existing[extra.path] = extra
+            }
+
+            var tmdbStmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, "SELECT tmdb_id FROM movies WHERE path = ?;", -1, &tmdbStmt, nil) == SQLITE_OK else {
+                throw MovieStoreError.prepare(lastErrorMessage())
+            }
+            defer { sqlite3_finalize(tmdbStmt) }
+            func tmdbID(forMoviePath path: String) -> Int? {
+                defer { sqlite3_reset(tmdbStmt) }
+                sqlite3_bind_text(tmdbStmt, 1, path, -1, SQLITE_TRANSIENT)
+                guard sqlite3_step(tmdbStmt) == SQLITE_ROW,
+                      sqlite3_column_type(tmdbStmt, 0) != SQLITE_NULL
+                else { return nil }
+                return Int(sqlite3_column_int(tmdbStmt, 0))
+            }
+
+            for extra in discovered {
+                let prior = existing[extra.path]
+                let parentPath = extra.parentMoviePath ?? prior?.parentMoviePath
+                try addExtra(ExtraFile(
+                    path: extra.path,
+                    parentMoviePath: parentPath,
+                    parentTMDBId: parentPath.flatMap(tmdbID(forMoviePath:)) ?? prior?.parentTMDBId,
+                    category: extra.category,
+                    filename: extra.filename,
+                    size: extra.size,
+                    addedAt: prior?.addedAt ?? extra.addedAt
+                ))
+            }
+
+            let discoveredPaths = Set(discovered.map(\.path))
+            let fm = FileManager.default
+            for (path, _) in existing
+            where path.hasPrefix(rootPrefix) && !discoveredPaths.contains(path) {
+                if DirectoryScanner.wouldTrackAsExtra(path: path, rootPrefix: rootPrefix),
+                   fm.fileExists(atPath: path) {
+                    continue
+                }
+                try deleteExtra(path: path)
+            }
+
+            try exec("COMMIT;")
+        } catch {
+            try? exec("ROLLBACK;")
+            throw error
         }
     }
 

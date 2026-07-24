@@ -118,6 +118,7 @@ final class MatcherModel {
         var isExactMatch: Bool {
             guard let candidate else { return false }
             return Self.isConfidentMatch(
+                filename: (path as NSString).lastPathComponent,
                 parsedTitle: parsedTitle,
                 parsedYear: parsedYear,
                 fileDisplayTitle: displayTitle,
@@ -140,13 +141,24 @@ final class MatcherModel {
         /// `Extras/Outtakes.mkv` "exactly matches" some obscure short titled
         /// "Outtakes" and auto-imports as a movie. No year, no confidence —
         /// the manual-pick sheet is the path for yearless files.
+        ///
+        /// A filename that reads as a scene-release sample is never
+        /// confident either: `the.deer.hunter.1978...-sample.mkv` parses to
+        /// the exact main-movie title + year (the `sample` token lives in
+        /// the post-year junk TitleParser discards), so without this guard a
+        /// 300 MB clip auto-imports as the movie. Folder-nested samples are
+        /// already filtered by `DirectoryScanner.extrasFolderNames`; this
+        /// catches loose siblings. The rare legitimate title containing
+        /// "sample" falls back to the manual-pick sheet.
         static func isConfidentMatch(
+            filename: String,
             parsedTitle: String,
             parsedYear: Int?,
             fileDisplayTitle: String,
             candidateTitle: String,
             candidateYear: String?
         ) -> Bool {
+            guard !filename.lowercased().contains("sample") else { return false }
             guard let parsedYear,
                   let candYearStr = candidateYear,
                   let candYear = Int(candYearStr)

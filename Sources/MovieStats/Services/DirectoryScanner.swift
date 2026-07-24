@@ -29,15 +29,28 @@ enum DirectoryScanner {
         "shorts",
         "trailers",
         "other",
+        // Not Plex-recognized, but a scene-release sample carries the full
+        // Title.Year release name, so it confident-matches TMDB and imports
+        // as a main movie unless its folder is filtered here.
+        "sample",
+        "samples",
     ]
+
+    /// One walk, both halves: the main movies the catalog tracks and the
+    /// extras-folder videos the catalog filters out. The rescan pass needs
+    /// the second half too — it feeds the `extras` discovery/reconcile.
+    struct WalkResult: Sendable {
+        var mains: [ScannedFile] = []
+        var extras: [ScannedFile] = []
+    }
 
     /// `onFound` fires synchronously on the walking thread with the running
     /// count of main movies (extras already excluded, so the number matches
-    /// what the scan will return) — drives the strip's live counter.
-    static func scan(
+    /// `mains.count`) — drives the strip's live counter.
+    static func scanPartitioned(
         directory url: URL,
         onFound: ((Int) -> Void)? = nil
-    ) -> [ScannedFile] {
+    ) -> WalkResult {
         let rootPath = url.standardizedFileURL.path
         let rootPrefix = rootPath.hasSuffix("/") ? rootPath : rootPath + "/"
         var found = 0
@@ -46,7 +59,22 @@ enum DirectoryScanner {
             found += 1
             onFound(found)
         }
-        return all.filter { isMainMovie($0.path, rootPrefix: rootPrefix) }
+        var result = WalkResult()
+        for file in all {
+            if isMainMovie(file.path, rootPrefix: rootPrefix) {
+                result.mains.append(file)
+            } else {
+                result.extras.append(file)
+            }
+        }
+        return result
+    }
+
+    static func scan(
+        directory url: URL,
+        onFound: ((Int) -> Void)? = nil
+    ) -> [ScannedFile] {
+        scanPartitioned(directory: url, onFound: onFound).mains
     }
 
     /// Whether a file at `path` would be cataloged by a scan rooted at
@@ -58,6 +86,17 @@ enum DirectoryScanner {
     static func wouldCatalog(path: String, rootPrefix: String) -> Bool {
         movieExtensions.contains((path as NSString).pathExtension.lowercased())
             && isMainMovie(path, rootPrefix: rootPrefix)
+    }
+
+    /// Whether a file at `path` would land in the walk's `extras` half:
+    /// movie extension, under the root, and nested in an extras folder.
+    /// The extras-reconcile sweep uses this the way `replaceAll` uses
+    /// `wouldCatalog` — to spare a row the walk missed only because the
+    /// file moved into place mid-walk.
+    static func wouldTrackAsExtra(path: String, rootPrefix: String) -> Bool {
+        movieExtensions.contains((path as NSString).pathExtension.lowercased())
+            && path.hasPrefix(rootPrefix)
+            && !isMainMovie(path, rootPrefix: rootPrefix)
     }
 
     /// Whether `path` is a main library movie rather than a video nested in

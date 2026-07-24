@@ -230,6 +230,30 @@ unattributed). Consequence of the rebuild-on-rescan design:
 rescan — the detail sheet just shows no sidecar subs until then.
 That's accepted, not a bug.
 
+### `extras` — bonus videos inside movie wrappers
+
+Keyed by `path`. One row per video living under a Plex-style extras
+subfolder (`Other/`, `Featurettes/`, `Trailers/`, … — the
+`DirectoryScanner.extrasFolderNames` set) inside a movie's wrapper:
+`parent_movie_path` (nullable FK → `movies.path`), `parent_tmdb_id`,
+`category` (display-cased folder name), `filename`, `size`, `added_at`.
+
+**Two writers.** The import wizard's Extra marks (rows land as category
+"Other"), and — since July 2026 — every rescan: the walk's extras-filtered
+videos flow through `ExtrasScanner` (attribution mirrors the subtitle
+scanner: walk up to the first dir directly containing main videos, then
+basename-prefix → sole video → NULL) into `MovieStore.reconcileExtras`.
+The reconcile is upsert-plus-verified-sweep, *not* a wholesale rebuild:
+`added_at` and prior attribution survive re-discovery, `parent_tmdb_id`
+is re-resolved from `movies` (so run it after `replaceAll`), and only
+under-root rows whose file is genuinely gone are deleted (a file still
+on disk that would still walk as an extra is spared — mid-walk rename
+protection, same idea as `replaceAll`'s). Rows outside the root are kept
+so directory switches round-trip. `setTMDBMatch` also pushes the fresh
+id onto attributed extras rows so the UI (keyed by `parent_tmdb_id`)
+updates without waiting for the next rescan. `ExtrasScanTests` covers
+all of it.
+
 ### Migrations
 
 `MovieStore.migrate()` does additive-only schema changes — adds any new
@@ -328,6 +352,15 @@ TMDB entry used to compare as bare titles, so `Extras/Outtakes.mkv`
 treated a bonus-disc extra as a main movie. Yearless files never
 auto-include (and never confident-match in Smart Import) — the
 manual-pick sheet is their path. `ConfidentMatchTests` pins this.
+
+**Sample files never auto-include.** A scene-release sample
+(`the.deer.hunter.1978...-sample.mkv`) carries the full title + year, so
+it parses to an *exact* TMDB match and imported as a main movie. Two
+guards now: `sample`/`samples` are in `DirectoryScanner.extrasFolderNames`
+(folder-nested samples never enter the match pipeline at all), and
+`isConfidentMatch` refuses any filename containing `sample` (catches
+loose siblings). A legitimate title containing "sample" falls back to
+the manual-pick sheet. `ConfidentMatchTests` pins both.
 
 ### 6.3 Subtitle handling: descriptors, collision suffixes, idx/sub pairs
 
@@ -921,6 +954,7 @@ Sources/MovieStats/
     TitleParser.swift          filename → (title, year) best-effort
     SubtitleClassifier.swift   subtitle parsing + composing (see §6.3)
     SubtitleScanner.swift      sidecar subtitle discovery + movie attribution
+    ExtrasScanner.swift        rescan-time extras discovery + attribution
     ExternalPlayer.swift       play in IINA (falls back to default player)
     FilenameSanitizer.swift    sanitize Title (Year) {tmdb-N} for disk
     Thumbnailer.swift          ImageIO downsampling for cleanup previews

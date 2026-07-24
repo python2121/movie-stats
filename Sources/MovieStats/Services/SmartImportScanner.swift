@@ -52,6 +52,7 @@ enum SmartImportScanner {
             guard let first = results.first else { continue }
 
             if MatcherModel.Row.isConfidentMatch(
+                filename: file.filename,
                 parsedTitle: parsed.title,
                 parsedYear: parsed.year,
                 fileDisplayTitle: parsed.displayName,

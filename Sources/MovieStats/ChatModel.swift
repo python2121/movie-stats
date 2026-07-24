@@ -190,6 +190,18 @@ final class ChatModel {
       → embedded subtitle *tracks* live in movies.subtitle_codecs /
         subtitle_languages; this table is only the external sidecar files.
 
+    Table `extras` — bonus videos (featurettes, deleted scenes, samples)
+    living in Plex-style extras subfolders (Other/, Featurettes/, …) inside
+    a movie's wrapper. Populated by import Extra-marks and by rescan
+    discovery:
+      path TEXT (PK),
+      parent_movie_path TEXT,     -- FK → movies.path; NULL = unattributed
+      parent_tmdb_id INTEGER,     -- joins to tmdb_movies
+      category TEXT ('Other' | 'Featurettes' | 'Trailers' | …),
+      filename TEXT, size INTEGER (bytes), added_at REAL
+      → extras are NOT rows in `movies` — the scanner filters them out of
+        the main catalog by design.
+
     Output rules:
       • For display titles, prefer the canonical TMDB title when the movie
         is matched. Standard join is:

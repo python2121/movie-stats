@@ -370,11 +370,12 @@ final class AppModel {
                 self?.scanFoundCount = found
             }
         }
-        let (scanned, subtitles) = await Task.detached(priority: .userInitiated) {
-            let videos = DirectoryScanner.scan(directory: url) { foundContinuation.yield($0) }
-            let subs = SubtitleScanner.scan(directory: url, videos: videos)
+        let (scanned, subtitles, discoveredExtras) = await Task.detached(priority: .userInitiated) {
+            let walk = DirectoryScanner.scanPartitioned(directory: url) { foundContinuation.yield($0) }
+            let subs = SubtitleScanner.scan(directory: url, videos: walk.mains)
+            let found = ExtrasScanner.scan(extras: walk.extras, mains: walk.mains, root: rootPath)
             foundContinuation.finish()
-            return (videos, subs)
+            return (walk.mains, subs, found)
         }.value
         // Drain the consumer before pinning the final value so a buffered
         // stale count can't land after it.
@@ -393,6 +394,9 @@ final class AppModel {
         do {
             try store.replaceAll(scanned, verifyingRemovalsUnder: rootPath)
             try store.replaceAllSubtitleFiles(subtitles)
+            // After replaceAll so the parent_tmdb_id lookup reads this
+            // pass's movies rows.
+            try store.reconcileExtras(discoveredExtras, underRoot: rootPath)
             movies = try store.allMovies()
             extras = (try? store.allExtras()) ?? []
         } catch {
