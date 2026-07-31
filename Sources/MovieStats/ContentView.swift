@@ -70,6 +70,7 @@ struct ContentView: View {
         case titleAscending = "Title A→Z"
         case ratingDescending = "Highest Rated"
         case personalRatingDescending = "My Rating"
+        case bitrateDescending = "Highest Bitrate"
         case runtimeAscending = "Shortest Runtime"
         case yearDescending = "Newest First"
         case recentlyAdded = "Recently Added"
@@ -993,6 +994,15 @@ struct ContentView: View {
                 let ai = a.representative.imdbRating ?? -1
                 let bi = b.representative.imdbRating ?? -1
                 if ai != bi { return ai > bi }
+                return a.bestQualityTotalSize > b.bestQualityTotalSize
+            }
+        case .bitrateDescending:
+            // Unprobed files (bitrate nil) sink to the bottom rather than
+            // reading as 0-bitrate.
+            sorted = unranked.sorted { a, b in
+                let ab = a.representative.bitrate ?? -1
+                let bb = b.representative.bitrate ?? -1
+                if ab != bb { return ab > bb }
                 return a.bestQualityTotalSize > b.bestQualityTotalSize
             }
         case .runtimeAscending:
