@@ -570,11 +570,19 @@ struct ImportView: View {
                 .foregroundStyle(.green)
             Text("Import complete")
                 .font(.title3)
-            Text("The files were moved into your library and the database has been updated.")
+            Text("The files were moved into your library.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 460)
+            if session?.isSyncingLibrary == true {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Refreshing the library in the background…")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
             Button("Close") { dismiss() }
                 .controlSize(.large)
             Button("Import Another") {

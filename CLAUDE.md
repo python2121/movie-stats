@@ -539,6 +539,25 @@ directory ends up empty of non-hidden entries, which now means
 user added." Cleaner outcome than the pre-fix behavior, which always
 left source empty (because everything moved).
 
+### 6.6.3 Move to Library completes before the library refresh
+
+`moveToLibrary` returns (and the wizard shows "Import complete") as soon
+as the files are on disk in the library and the source husk is pruned.
+The library-side catch-up — `appModel.rescan()` → re-apply the TMDB
+matches by path → write the relocated-extras rows → `reloadFromStore` —
+runs in a background `Task` afterwards, with `isSyncingLibrary` driving a
+"Refreshing the library in the background…" hint on both done panels.
+A full-library walk over SMB takes minutes and the import is genuinely
+finished before it starts, so blocking on it only made the wizard look
+stuck.
+
+The task deliberately touches **no** session state except that flag
+(`recordRelocatedExtras` is `static`, everything else comes from
+captured locals + `appModel`) — closing the import window mid-refresh
+deallocates the session but the sync still finishes. The internal
+ordering is unchanged and still load-bearing: matches are applied only
+after the rescan has inserted the moved rows (§6.18).
+
 ### 6.7 The import wizard's source-dir cases
 
 - **Parent-dir source** (`/complete/` containing release folders): each
@@ -708,9 +727,10 @@ Added June 2026, cribbing from Plex / Radarr / tinyMediaManager:
   serialized — a new request nudges the running pass to wind down via
   `cancelRequested` and chains behind it, so passes never overlap and
   every caller's await covers a full pass started at or after its
-  request. That property is load-bearing: `ImportSession.moveToLibrary`
-  awaits `rescan()` then re-applies TMDB matches by path — an early
-  return would make those UPDATEs miss rows not yet in the table.
+  request. That property is load-bearing: `ImportSession.moveToLibrary`'s
+  background sync awaits `rescan()` then re-applies TMDB matches by path
+  — an early return would make those UPDATEs miss rows not yet in the
+  table.
   Same-kind requests arriving while a pass is queued-but-not-started
   coalesce into it (N Open Recent hops cost one walk, not N; the
   queued pass reads `directoryPath` when it runs). Only the queue's

@@ -52,6 +52,12 @@ final class ImportSession: MovieScope {
     private(set) var isBusy: Bool = false
     private(set) var busyMessage: String = ""
 
+    /// True while the post-move library rescan + match re-apply is still
+    /// running in the background. The import itself is already complete at
+    /// that point — this only drives a "still refreshing" hint on the done
+    /// panel, never a disabled control.
+    private(set) var isSyncingLibrary: Bool = false
+
     /// Last error surfaced from any step. Cleared whenever we advance.
     var lastError: String?
 
@@ -617,44 +623,60 @@ final class ImportSession: MovieScope {
             }
         }
 
-        // Pick up the moved files in the live library, then re-apply
-        // the TMDB matches by path.
-        await appModel.rescan()
-        if let store = appModel.store {
-            var matchFailures: [String] = []
-            for (path, match) in rekeyedMatches {
-                do {
-                    try store.setTMDBMatch(
-                        forPath: path,
-                        tmdbID: match.tmdbID,
-                        confirmedYear: match.confirmedYear,
-                        customEdition: match.customEdition
-                    )
-                } catch {
-                    matchFailures.append(
-                        "\((path as NSString).lastPathComponent): \(error.localizedDescription)"
-                    )
+        // Hand the library-side catch-up (rescan → re-apply matches →
+        // extras rows) to a detached-in-time background task. The files are
+        // already in the library by this point, so the *import* is done —
+        // blocking the wizard's completion on a full-library walk (minutes
+        // over SMB) just makes it look stuck. Ordering inside the task is
+        // still load-bearing: the match UPDATEs must run after the rescan
+        // has inserted the moved rows (§6.18).
+        //
+        // Nothing in the task touches `self` beyond the progress flag, so a
+        // closed window (deallocated session) never orphans the sync.
+        isSyncingLibrary = true
+        Task { [appModel, rekeyedMatches, weak self] in
+            await appModel.rescan()
+            var syncError: String?
+            if let store = appModel.store {
+                var matchFailures: [String] = []
+                for (path, match) in rekeyedMatches {
+                    do {
+                        try store.setTMDBMatch(
+                            forPath: path,
+                            tmdbID: match.tmdbID,
+                            confirmedYear: match.confirmedYear,
+                            customEdition: match.customEdition
+                        )
+                    } catch {
+                        matchFailures.append(
+                            "\((path as NSString).lastPathComponent): \(error.localizedDescription)"
+                        )
+                    }
                 }
+                if !matchFailures.isEmpty {
+                    syncError = "Moved, but couldn't save the TMDB match for:\n"
+                        + matchFailures.joined(separator: "\n")
+                        + "\nRe-match these from the main window."
+                }
+                // Persist every successfully-relocated extra under its
+                // final library path. We compute the library path by
+                // swapping the source-directory prefix for the
+                // destination-directory prefix — the relocations sit
+                // inside wrappers that just moved as part of the loop
+                // above.
+                Self.recordRelocatedExtras(
+                    extrasRelocations,
+                    sourcePrefix: sourcePrefix,
+                    destination: destination,
+                    store: store
+                )
+                appModel.reloadFromStore()
             }
-            if !matchFailures.isEmpty {
-                let message = "Moved, but couldn't save the TMDB match for:\n"
-                    + matchFailures.joined(separator: "\n")
-                    + "\nRe-match these from the main window."
-                lastError = lastError.map { "\($0)\n\(message)" } ?? message
+            guard let self else { return }
+            if let syncError {
+                lastError = lastError.map { "\($0)\n\(syncError)" } ?? syncError
             }
-            // Persist every successfully-relocated extra under its
-            // final library path. We compute the library path by
-            // swapping the source-directory prefix for the
-            // destination-directory prefix — the relocations sit
-            // inside wrappers that just moved as part of the loop
-            // above.
-            recordRelocatedExtras(
-                extrasRelocations,
-                sourcePrefix: sourcePrefix,
-                destination: destination,
-                store: store
-            )
-            appModel.reloadFromStore()
+            isSyncingLibrary = false
         }
 
         // Reset our in-memory state and signal completion.
@@ -681,7 +703,7 @@ final class ImportSession: MovieScope {
     /// Inputs come from `recordedExtraRelocations`, accumulated as
     /// the RenameModel processed extras rows at step 7. We don't
     /// re-do filesystem work here.
-    private func recordRelocatedExtras(
+    private static func recordRelocatedExtras(
         _ relocations: [ExtraRelocationOutcome],
         sourcePrefix: String,
         destination: String,

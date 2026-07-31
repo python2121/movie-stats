@@ -434,6 +434,14 @@ struct SmartImportView: View {
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 460)
                 }
+                if model.session.isSyncingLibrary {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text("Refreshing the library in the background…")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 HStack {
                     Button("Scan Again") { Task { await model.prepare() } }
                     Button("Close") { dismiss() }
