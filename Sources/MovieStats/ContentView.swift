@@ -9,26 +9,26 @@ struct ContentView: View {
     @Environment(SmartImportMonitor.self) private var smartImport
     @Environment(\.openWindow) private var openWindow
 
-    @State private var searchText = ""
-    @State private var searchExpanded = false
+    @ViewState private var searchText = ""
+    @ViewState private var searchExpanded = false
     @FocusState private var searchFocused: Bool
-    @State private var selectedMovie: MovieFile?
-    @State private var sortMode: SortMode = .sizeDescending
-    @State private var selectedTypes: Set<String> = []  // empty = all
-    @State private var matchFilter: MatchFilter = .all
-    @State private var watchFilter: WatchFilter = .all
-    @State private var extrasFilter: ExtrasFilter = .all
-    @State private var selectedGenres: Set<String> = []  // empty = all
-    @State private var selectedDecades: Set<Int> = []    // empty = all
-    @State private var selectedAudioLanguages: Set<String> = []  // empty = all
-    @State private var hdrFilter: HDRFilter = .all
-    @State private var runtimeFilter: RuntimeFilter = .all
-    @State private var ratingFilter: RatingFilter = .all
+    @ViewState private var selectedMovie: MovieFile?
+    @ViewState private var sortMode: SortMode = .sizeDescending
+    @ViewState private var selectedTypes: Set<String> = []  // empty = all
+    @ViewState private var matchFilter: MatchFilter = .all
+    @ViewState private var watchFilter: WatchFilter = .all
+    @ViewState private var extrasFilter: ExtrasFilter = .all
+    @ViewState private var selectedGenres: Set<String> = []  // empty = all
+    @ViewState private var selectedDecades: Set<Int> = []    // empty = all
+    @ViewState private var selectedAudioLanguages: Set<String> = []  // empty = all
+    @ViewState private var hdrFilter: HDRFilter = .all
+    @ViewState private var runtimeFilter: RuntimeFilter = .all
+    @ViewState private var ratingFilter: RatingFilter = .all
     @AppStorage("libraryViewMode") private var viewMode: ViewMode = .list
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var quickLookURL: URL?
-    @State private var dropTargeted = false
-    @State private var chatOpen = false
+    @ViewState private var quickLookURL: URL?
+    @ViewState private var dropTargeted = false
+    @ViewState private var chatOpen = false
     /// Persisted between launches so the panel re-opens at the user's last
     /// chosen width. Default = `panelMinWidth` so a fresh install opens at
     /// the narrowest allowed size. Key suffix bumped to discard older saved
@@ -37,7 +37,7 @@ struct ContentView: View {
     /// Live window width, captured via a background GeometryReader. Drives
     /// the dynamic max-panel-width calculation so the charts row never gets
     /// squeezed past its readable minimum.
-    @State private var availableWidth: Double = 0
+    @ViewState private var availableWidth: Double = 0
     /// Floor on the panel width.
     private static let panelMinWidth: Double = 280
     /// Hard ceiling on the panel width regardless of how big the window is.
@@ -1511,23 +1511,23 @@ private struct MovieDetailSheet: View {
     }
 
     @Environment(AppModel.self) private var appModel
-    @State private var tmdbState: TMDBState = .idle
-    @State private var externalSubtitles: [SubtitleFile] = []
+    @ViewState private var tmdbState: TMDBState = .idle
+    @ViewState private var externalSubtitles: [SubtitleFile] = []
     /// Bonus videos (deleted scenes, featurettes, etc.) attributed to
     /// any library file sharing this movie's TMDB id — unioned
     /// across alternate editions (Theatrical / Director's Cut /
     /// Despecialized) since extras belong to the *movie*, not to a
     /// specific cut. Loaded on appear; the file switcher above
     /// shouldn't change what shows here.
-    @State private var extras: [ExtraFile] = []
-    @State private var isWatched = false
-    @State private var personalStars = 0
-    @State private var fetchingTrailer = false
-    @State private var trailerError: String?
+    @ViewState private var extras: [ExtraFile] = []
+    @ViewState private var isWatched = false
+    @ViewState private var personalStars = 0
+    @ViewState private var fetchingTrailer = false
+    @ViewState private var trailerError: String?
     /// The currently-shown file in the sheet's per-file sections.
     /// `nil` falls back to `seedMovie`. Updated by the file switcher
     /// when this movie's group has multiple on-disk copies.
-    @State private var selectedFileID: String?
+    @ViewState private var selectedFileID: String?
 
     /// Every on-disk file that belongs to the same library row as
     /// `seedMovie` — same TMDB id, same custom edition. Sorted parts
@@ -2557,7 +2557,7 @@ private struct ScanStatusBar: View {
 /// unmatched movies), title, year, size, and a watched badge.
 private struct PosterCard: View {
     let movie: MovieFile
-    @State private var posterImage: NSImage?
+    @ViewState private var posterImage: NSImage?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {

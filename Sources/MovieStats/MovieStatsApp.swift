@@ -3,9 +3,9 @@ import SwiftUI
 
 @main
 struct MovieStatsApp: App {
-    @State private var model = AppModel()
-    @State private var chatModel = ChatModel()
-    @State private var smartImport = SmartImportMonitor()
+    @ViewState private var model = AppModel()
+    @ViewState private var chatModel = ChatModel()
+    @ViewState private var smartImport = SmartImportMonitor()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {

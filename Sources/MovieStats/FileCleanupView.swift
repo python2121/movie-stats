@@ -19,14 +19,14 @@ struct FileCleanupView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
 
-    @State private var model: FileCleanupModel
-    @State private var confirmingDelete = false
+    @ViewState private var model: FileCleanupModel
+    @ViewState private var confirmingDelete = false
 
     init(category: CleanupCategory, scopedDirectory: String? = nil, embedded: Bool = false) {
         self.category = category
         self.scopedDirectory = scopedDirectory
         self.embedded = embedded
-        _model = State(initialValue: FileCleanupModel(category: category))
+        _model = ViewState(initialValue: FileCleanupModel(category: category))
     }
 
     /// Effective directory the cleanup operates on.
@@ -188,8 +188,8 @@ private struct PreviewCell: View {
     let path: String
     let kind: CleanupCategory.PreviewKind
 
-    @State private var image: NSImage?
-    @State private var snippet: String?
+    @ViewState private var image: NSImage?
+    @ViewState private var snippet: String?
 
     var body: some View {
         Group {

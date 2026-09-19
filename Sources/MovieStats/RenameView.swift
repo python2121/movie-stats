@@ -16,8 +16,8 @@ struct RenameView: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var renamer: RenameModel?
-    @State private var confirmingApply = false
+    @ViewState private var renamer: RenameModel?
+    @ViewState private var confirmingApply = false
 
     init(scopedScope: (any MovieScope)? = nil, embedded: Bool = false) {
         self.scopedScope = scopedScope

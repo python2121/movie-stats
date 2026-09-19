@@ -7,8 +7,8 @@ struct CollectionsView: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var model = CollectionsModel()
-    @State private var onlyIncomplete = false
+    @ViewState private var model = CollectionsModel()
+    @ViewState private var onlyIncomplete = false
 
     private var visibleEntries: [CollectionsModel.Entry] {
         let sorted = model.entries.sorted {

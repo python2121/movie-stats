@@ -18,11 +18,11 @@ struct ImportView: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var session: ImportSession?
+    @ViewState private var session: ImportSession?
     /// Drives the Match-step Next confirmation dialog. The Match button
     /// can only advance once the user OKs every existing-library
     /// deletion they queued via the Replace column.
-    @State private var showMatchReplaceConfirm = false
+    @ViewState private var showMatchReplaceConfirm = false
 
     /// Outer frame defaults for the wizard window. The matcher and
     /// rename inner panels happily fill more space, so we go large.

@@ -11,6 +11,15 @@ APP_DIR="${APP_NAME}.app"
 
 cd "$(dirname "$0")"
 
+# The macOS 27 SDK makes `@State` a macro whose plugin only ships inside Xcode,
+# so it never builds under the Command Line Tools. `@ViewState` (ViewState.swift)
+# is the drop-in. Vendor/ is checked too: the vendored packages carry the same patch.
+if grep -rnE '^[^/]*@State([^A-Za-z0-9_]|$)' Sources/ Vendor/ >/dev/null; then
+  echo "error: '@State' does not build with the Command Line Tools; use '@ViewState' instead:" >&2
+  grep -rnE '^[^/]*@State([^A-Za-z0-9_]|$)' Sources/ Vendor/ >&2
+  exit 1
+fi
+
 echo "==> swift build -c ${CONFIG}"
 swift build -c "${CONFIG}"
 

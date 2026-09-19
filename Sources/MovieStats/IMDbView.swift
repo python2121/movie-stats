@@ -8,7 +8,7 @@ struct IMDbView: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var imdb: IMDbModel?
+    @ViewState private var imdb: IMDbModel?
 
     var body: some View {
         Group {

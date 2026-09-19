@@ -14,9 +14,9 @@ struct SmartImportView: View {
     @Environment(SmartImportMonitor.self) private var monitor
     @Environment(\.dismiss) private var dismiss
 
-    @State private var model: SmartImportModel?
+    @ViewState private var model: SmartImportModel?
     /// Brief "Copied!" confirmation after the Export Plan button fires.
-    @State private var planCopied = false
+    @ViewState private var planCopied = false
 
     private static let minWidth: CGFloat = 1000
     private static let minHeight: CGFloat = 720
@@ -32,7 +32,7 @@ struct SmartImportView: View {
         .frame(minWidth: Self.minWidth, minHeight: Self.minHeight)
         .onAppear {
             // Re-scan every time the window opens so a download added since it
-            // was last closed shows up without a manual Rescan. The @State
+            // was last closed shows up without a manual Rescan. The @ViewState
             // model survives close/reopen, so on reuse we re-prepare — guarding
             // only against clobbering a prepare/import that's actually in flight.
             if model == nil {

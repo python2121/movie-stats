@@ -37,17 +37,17 @@ struct MatcherView: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var matcher: MatcherModel?
-    @State private var editingRow: MatcherModel.Row?
+    @ViewState private var matcher: MatcherModel?
+    @ViewState private var editingRow: MatcherModel.Row?
     /// Per-row Replace marks for the **standalone** library matcher
     /// (when this view isn't embedded in the import wizard). Empty in
     /// import mode — there the marks live on the ImportSession and
     /// reach us via `replaceConfig`.
-    @State private var standaloneReplaceMarks: Set<String> = []
+    @ViewState private var standaloneReplaceMarks: Set<String> = []
     /// Drives the standalone Replace confirmation sheet that fires
     /// when the user clicks Confirm with at least one row marked
     /// Replace.
-    @State private var showStandaloneReplaceConfirm = false
+    @ViewState private var showStandaloneReplaceConfirm = false
 
     init(
         scopedScope: (any MovieScope)? = nil,
@@ -80,7 +80,7 @@ struct MatcherView: View {
     /// Builds the standalone Replace config: isReplaceable checks the
     /// live library for a same-`(tmdbId, customEdition)` entry other
     /// than the row's own file; mark state reads/writes
-    /// `standaloneReplaceMarks` via the @State binding.
+    /// `standaloneReplaceMarks` via the @ViewState binding.
     private func makeStandaloneReplaceConfig() -> MatcherReplaceConfig {
         let marksBinding = $standaloneReplaceMarks
         let appModelRef = appModel

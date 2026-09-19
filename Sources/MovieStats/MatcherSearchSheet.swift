@@ -14,16 +14,16 @@ struct MatcherSearchSheet: View {
     let onPick: (TMDBMovie, String?) -> Void
     let onCancel: () -> Void
 
-    @State private var query: String = ""
-    @State private var customEdition: String = ""
-    @State private var results: [TMDBMovie] = []
-    @State private var isSearching = false
-    @State private var lastError: String?
+    @ViewState private var query: String = ""
+    @ViewState private var customEdition: String = ""
+    @ViewState private var results: [TMDBMovie] = []
+    @ViewState private var isSearching = false
+    @ViewState private var lastError: String?
     /// The TMDB id of the candidate the user has clicked but not yet
     /// committed — drives row highlight + Accept-button enable. Reset
     /// whenever a new search runs so a stale id from a previous query
     /// can't smuggle itself into the commit.
-    @State private var selectedID: Int?
+    @ViewState private var selectedID: Int?
     @FocusState private var searchFocused: Bool
 
     var body: some View {

@@ -14,8 +14,8 @@ struct EmptyFoldersView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
 
-    @State private var model = EmptyFoldersModel()
-    @State private var confirmingDelete = false
+    @ViewState private var model = EmptyFoldersModel()
+    @ViewState private var confirmingDelete = false
 
     init(scopedDirectory: String? = nil, embedded: Bool = false) {
         self.scopedDirectory = scopedDirectory

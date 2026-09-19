@@ -9,9 +9,9 @@ struct ReportsView: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var model = ReportsModel()
-    @State private var selection: ReportsModel.Kind = .noEnglishSubs
-    @State private var pendingDelete: ReportsModel.Row?
+    @ViewState private var model = ReportsModel()
+    @ViewState private var selection: ReportsModel.Kind = .noEnglishSubs
+    @ViewState private var pendingDelete: ReportsModel.Row?
 
     var body: some View {
         HStack(spacing: 0) {

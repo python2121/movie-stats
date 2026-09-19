@@ -19,7 +19,7 @@ struct ResizeHandle: View {
 
     private static let hitWidth: CGFloat = 6
 
-    @State private var dragStartWidth: CGFloat?
+    @ViewState private var dragStartWidth: CGFloat?
 
     var body: some View {
         ZStack {

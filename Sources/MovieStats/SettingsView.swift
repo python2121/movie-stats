@@ -6,7 +6,7 @@ import SwiftUI
 /// on-disk data.
 struct SettingsView: View {
     @Environment(SmartImportMonitor.self) private var smartImport
-    @State private var apiKey = TMDBService.apiKey ?? ""
+    @ViewState private var apiKey = TMDBService.apiKey ?? ""
 
     private var supportDirectory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

@@ -41,8 +41,8 @@ struct DuplicatesView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
 
-    @State private var model = DuplicatesModel()
-    @State private var confirmingDelete = false
+    @ViewState private var model = DuplicatesModel()
+    @ViewState private var confirmingDelete = false
 
     init(
         scopedDirectory: String? = nil,
