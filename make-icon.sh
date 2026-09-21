@@ -33,4 +33,12 @@ echo "==> building ${ICNS}"
 iconutil --convert icns "${ICONSET}" --output "${ICNS}"
 rm -rf "$(dirname "${ICONSET}")"
 
+# iPhone app icon: full-bleed, opaque, single 1024px image (Xcode derives the
+# rest). Lives in the phone project's asset catalog.
+IOS_ICON="MovieStatsPhone/MovieStatsPhone/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+if [[ -d "$(dirname "${IOS_ICON}")" ]]; then
+  echo "==> rendering iOS icon"
+  /tmp/movie-stats-icon-generator --ios "${IOS_ICON}"
+fi
+
 echo "==> done: ${ICNS}"

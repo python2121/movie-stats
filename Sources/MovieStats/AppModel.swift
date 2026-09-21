@@ -1,3 +1,4 @@
+import MovieStatsCore
 import AppKit
 import Foundation
 import Observation
@@ -65,6 +66,77 @@ final class AppModel {
     /// Exposed for the TMDB matcher window so it can read/write the
     /// tmdb_movies table and per-file matches directly.
     let store: MovieStore?
+
+    /// Writes the phone-readable snapshot to iCloud Drive (§6.20). nil in
+    /// tests — the designated init doesn't create one, so a test rescan can
+    /// never touch the user's iCloud Drive.
+    let snapshotPublisher: LibrarySnapshotPublisher?
+    private var snapshotPublishTask: Task<Void, Never>?
+    /// Set when a publish was requested while one was in flight, so the
+    /// request is folded into a follow-up instead of dropped.
+    private var republishRequested = false
+    /// > 0 while a rename / import apply is mid-flight (`beginBulkEdit`).
+    /// The per-row writes keep restarting the debounce, but a single move
+    /// over SMB can outlast it — publishing mid-apply would ship a snapshot
+    /// with half the paths renamed. Every publish path checks it.
+    private var bulkEditDepth = 0
+    /// How long catalog edits are allowed to settle before a publish.
+    /// Internal so tests can shrink it.
+    var snapshotPublishDebounce: Duration = .seconds(5)
+
+    /// Publishes now, regardless of the Settings toggle. Menu item.
+    func publishSnapshot() async {
+        snapshotPublishTask?.cancel()
+        await performSnapshotPublish()
+    }
+
+    /// Publishes after a short quiet period, so a burst of catalog edits
+    /// (the matcher confirming fifty rows) costs one export. Skipped while a
+    /// pass or bulk edit is running — their ends publish instead.
+    func scheduleSnapshotPublish() {
+        guard snapshotPublisher?.isEnabled == true, bulkEditDepth == 0 else { return }
+        snapshotPublishTask?.cancel()
+        snapshotPublishTask = Task { [weak self] in
+            try? await Task.sleep(for: self?.snapshotPublishDebounce ?? .seconds(5))
+            guard !Task.isCancelled, let self, !self.isScanActive else { return }
+            await self.performSnapshotPublish()
+        }
+    }
+
+    func beginBulkEdit() {
+        bulkEditDepth += 1
+        snapshotPublishTask?.cancel()
+    }
+
+    func endBulkEdit() {
+        bulkEditDepth = max(0, bulkEditDepth - 1)
+        if bulkEditDepth == 0 { scheduleSnapshotPublish() }
+    }
+
+    private func publishSnapshotAfterPass() {
+        guard snapshotPublisher?.isEnabled == true else { return }
+        snapshotPublishTask?.cancel()
+        snapshotPublishTask = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+            await self?.performSnapshotPublish()
+        }
+    }
+
+    /// Never cancels `snapshotPublishTask` — the debounce and pass-end
+    /// tasks call this from inside that very task. A request that lands
+    /// while a publish is running queues exactly one follow-up; one that
+    /// lands mid bulk edit is dropped here and re-raised by `endBulkEdit`.
+    private func performSnapshotPublish() async {
+        guard let store, let snapshotPublisher, hasDirectory, bulkEditDepth == 0 else { return }
+        if snapshotPublisher.isPublishing {
+            republishRequested = true
+            return
+        }
+        repeat {
+            republishRequested = false
+            await snapshotPublisher.publish(store: store, libraryRoot: directoryPath, movieCount: movies.count)
+        } while republishRequested
+    }
 
     /// Pulls a fresh `[MovieFile]` snapshot from the database. Used after the
     /// matcher writes TMDB ids so the checkmark column refreshes.
@@ -161,9 +233,10 @@ final class AppModel {
     /// deterministic; the app path is `convenience init()` below. A store
     /// whose initial read fails is discarded — running write paths against
     /// a database we can't read would reconcile blind.
-    init(store: MovieStore?) {
+    init(store: MovieStore?, snapshotPublisher: LibrarySnapshotPublisher? = nil) {
         directoryPath = ""
         recentDirectories = []
+        self.snapshotPublisher = snapshotPublisher
         if let store {
             do {
                 // Load the previous scan straight from disk — no rescan needed.
@@ -180,10 +253,11 @@ final class AppModel {
     }
 
     convenience init() {
+        let publisher = LibrarySnapshotPublisher()
         do {
-            self.init(store: try MovieStore())
+            self.init(store: try MovieStore(), snapshotPublisher: publisher)
         } catch {
-            self.init(store: nil)
+            self.init(store: nil, snapshotPublisher: publisher)
             lastError = "\(error)"
         }
         directoryPath = UserDefaults.standard.string(forKey: Self.directoryKey) ?? ""
@@ -257,6 +331,7 @@ final class AppModel {
         if let idx = movies.firstIndex(where: { $0.path == movie.path }) {
             movies[idx].watchedAt = date
         }
+        scheduleSnapshotPublish()
     }
 
     func setPersonalRating(_ movie: MovieFile, rating: Int?) {
@@ -269,6 +344,7 @@ final class AppModel {
         if let idx = movies.firstIndex(where: { $0.path == movie.path }) {
             movies[idx].personalRating = rating
         }
+        scheduleSnapshotPublish()
     }
 
     /// Tail of the scan/probe pass queue. Every new request chains behind
@@ -335,8 +411,9 @@ final class AppModel {
         }
         scanTask = task
         await task.value
-        if kind == .scan, passGeneration == generation {
-            notifyScanFinished()
+        if passGeneration == generation {
+            if kind == .scan { notifyScanFinished() }
+            publishSnapshotAfterPass()
         }
     }
 

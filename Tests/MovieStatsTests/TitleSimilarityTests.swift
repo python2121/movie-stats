@@ -1,5 +1,6 @@
 import Testing
 @testable import MovieStats
+@testable import MovieStatsCore
 
 @Suite("TitleSimilarity")
 struct TitleSimilarityTests {

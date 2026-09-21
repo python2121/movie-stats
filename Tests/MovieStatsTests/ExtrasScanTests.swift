@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import MovieStats
+@testable import MovieStatsCore
 
 /// The rescan-time extras discovery pipeline: `ExtrasScanner` attribution,
 /// `MovieStore.reconcileExtras` persistence, and the end-to-end `AppModel`

@@ -1,3 +1,4 @@
+import MovieStatsCore
 import AppKit
 import SwiftUI
 
@@ -5,6 +6,7 @@ import SwiftUI
 /// used to live behind a File-menu NSAlert — plus pointers to the app's
 /// on-disk data.
 struct SettingsView: View {
+    @Environment(AppModel.self) private var appModel
     @Environment(SmartImportMonitor.self) private var smartImport
     @ViewState private var apiKey = TMDBService.apiKey ?? ""
 
@@ -51,6 +53,10 @@ struct SettingsView: View {
                 Text("The folder Smart Import watches for downloads. It's scanned about once an hour while the app is open; the toolbar button turns blue when something confidently matches TMDB.")
             }
 
+            if let publisher = appModel.snapshotPublisher {
+                snapshotSection(publisher)
+            }
+
             Section("Data") {
                 LabeledContent("Database & posters") {
                     Text(supportDirectory.path)
@@ -66,6 +72,55 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private func snapshotSection(_ publisher: LibrarySnapshotPublisher) -> some View {
+        @Bindable var publisher = publisher
+        Section {
+            Toggle("Publish automatically", isOn: $publisher.isEnabled)
+            LabeledContent("Folder") {
+                Text(publisher.destination.path)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .foregroundStyle(.secondary)
+            }
+            LabeledContent("Last published") {
+                if publisher.isPublishing {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text("Publishing…")
+                    }
+                    .foregroundStyle(.secondary)
+                } else if let date = publisher.lastPublishedAt {
+                    Text(date, format: .relative(presentation: .named))
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Never").foregroundStyle(.secondary)
+                }
+            }
+            if let error = publisher.lastError {
+                Label(error, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.red)
+                    .font(.callout)
+            } else if !publisher.isDestinationAvailable {
+                Label("iCloud Drive isn't set up on this Mac.", systemImage: "icloud.slash")
+                    .foregroundStyle(.secondary)
+                    .font(.callout)
+            }
+            HStack {
+                Button("Publish Now") { Task { await appModel.publishSnapshot() } }
+                    .disabled(!appModel.hasDirectory || publisher.isPublishing)
+                Button("Show in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([publisher.destination])
+                }
+                .disabled(!FileManager.default.fileExists(atPath: publisher.destination.path))
+            }
+        } header: {
+            Text("iPhone")
+        } footer: {
+            Text("A trimmed copy of the library (a few MB) is written to iCloud Drive after each scan and shortly after catalog edits — matches, renames, watch state. The Movie Stats iPhone app reads it from there; pick this folder once in the phone's setup screen.")
+        }
     }
 
     private func chooseWatchDirectory() {

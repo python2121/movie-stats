@@ -4,9 +4,9 @@ import Foundation
 /// recognizing subtitle extensions and folder names, extracting language
 /// codes + qualifier flags (forced / SDH) from common filename patterns,
 /// and composing canonical Plex / Jellyfin-style subtitle filenames.
-enum SubtitleClassifier {
+public enum SubtitleClassifier {
     /// Lowercased extensions (without the dot) recognized as subtitle assets.
-    static let extensions: Set<String> = [
+    public static let extensions: Set<String> = [
         "srt",      // SubRip — most common
         "ass",      // Advanced SubStation Alpha
         "ssa",      // SubStation Alpha
@@ -19,17 +19,17 @@ enum SubtitleClassifier {
 
     /// Lowercased folder names treated as "a folder full of subtitles" —
     /// the renamer canonicalizes any of these to `Subs/`.
-    static let subtitleFolderAliases: Set<String> = [
+    public static let subtitleFolderAliases: Set<String> = [
         "subs", "subtitles", "subtitle", "sub", "subz", "s",
     ]
 
     /// The canonical name the renamer rewrites every subtitle folder to.
     /// `Subs` is what release groups produce and what Plex / Jellyfin both
     /// auto-scan.
-    static let canonicalFolderName = "Subs"
+    public static let canonicalFolderName = "Subs"
 
     /// True if `ext` (without the leading dot) is a subtitle file extension.
-    static func isSubtitleExtension(_ ext: String) -> Bool {
+    public static func isSubtitleExtension(_ ext: String) -> Bool {
         extensions.contains(ext.lowercased())
     }
 
@@ -49,7 +49,7 @@ enum SubtitleClassifier {
     /// The short aliases (`s`, `sub`, `subz`) stay exact-match only —
     /// prefix-matching them would catch unrelated folders like `Some/`
     /// or `Subway/`.
-    static func isSubtitleFolderAlias(_ folderName: String) -> Bool {
+    public static func isSubtitleFolderAlias(_ folderName: String) -> Bool {
         let lower = folderName.lowercased()
         if subtitleFolderAliases.contains(lower) { return true }
         let prefixCandidates = ["subtitles", "subtitle", "subs"]
@@ -71,7 +71,7 @@ enum SubtitleClassifier {
     /// commentary, simplified vs traditional Chinese, regional Spanish, etc.
     /// Plex / Jellyfin display it as the track label, so two English tracks
     /// can coexist as `<base>.en.srt` and `<base>.en.commentary.srt`.
-    static func parse(filename: String) -> (lang: String?, forced: Bool, sdh: Bool, descriptor: String?) {
+    public static func parse(filename: String) -> (lang: String?, forced: Bool, sdh: Bool, descriptor: String?) {
         let stem = (filename as NSString).deletingPathExtension
         let tokens = stem.split(whereSeparator: { ".-_ ()[]".contains($0) }).map { $0.lowercased() }
         var lang: String?
@@ -103,7 +103,7 @@ enum SubtitleClassifier {
     /// with no tags. The descriptor ordering — language → descriptor →
     /// flags — keeps multi-token track labels reading naturally
     /// ("English commentary forced").
-    static func compose(
+    public static func compose(
         base: String,
         lang: String?,
         forced: Bool,
@@ -135,7 +135,7 @@ enum SubtitleClassifier {
     /// Heuristic: the last dot-segment of the *stem* (filename minus
     /// extension) must be purely numeric and ≥ 2. `.1` isn't recognized
     /// because the allocator never hands it out (it starts at .2).
-    static func extractNumericSuffix(filename: String) -> Int? {
+    public static func extractNumericSuffix(filename: String) -> Int? {
         let stem = (filename as NSString).deletingPathExtension
         guard let dotIdx = stem.lastIndex(of: ".") else { return nil }
         let tail = stem[stem.index(after: dotIdx)...]

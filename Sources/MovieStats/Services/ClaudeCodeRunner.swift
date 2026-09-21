@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// Spawns the `claude` CLI in non-interactive print mode and parses its

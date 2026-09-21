@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import MovieStats
+@testable import MovieStatsCore
 
 /// Integration tests for the scan/probe pass queue: a real `AppModel` with a
 /// temp-file store scanning a real temp directory. ffprobe isn't found in the

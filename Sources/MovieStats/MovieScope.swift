@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// One pending extras relocation the RenameModel should fold into its
@@ -94,11 +95,18 @@ protocol MovieScope: AnyObject {
     /// row under the file's final library path). Standalone scopes
     /// treat as no-op.
     func recordExtraRelocation(_ outcome: ExtraRelocationOutcome)
+    /// Brackets a run of many writes (a rename apply) so side effects that
+    /// should see the finished state — the live scope's snapshot publish —
+    /// wait for `endBulkEdit`. Import scope: no-op.
+    func beginBulkEdit()
+    func endBulkEdit()
 }
 
 extension MovieScope {
     var pendingExtras: [ExtraRenameRequest] { [] }
     func recordExtraRelocation(_ outcome: ExtraRelocationOutcome) {}
+    func beginBulkEdit() {}
+    func endBulkEdit() {}
 }
 
 extension AppModel: MovieScope {
@@ -114,9 +122,11 @@ extension AppModel: MovieScope {
             confirmedYear: confirmedYear,
             customEdition: customEdition
         )
+        scheduleSnapshotPublish()
     }
 
     func updatePath(oldPath: String, newPath: String, newFilename: String) throws {
         try store?.updatePath(oldPath: oldPath, newPath: newPath, newFilename: newFilename)
+        scheduleSnapshotPublish()
     }
 }

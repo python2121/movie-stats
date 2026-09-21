@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Charts
 import SwiftUI
 

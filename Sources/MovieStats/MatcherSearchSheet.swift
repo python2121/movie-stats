@@ -1,3 +1,4 @@
+import MovieStatsCore
 import SwiftUI
 
 /// In-window sheet for picking a different TMDB result when the auto-match

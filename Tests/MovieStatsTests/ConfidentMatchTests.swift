@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import MovieStats
+@testable import MovieStatsCore
 
 /// The shared auto-match confidence rule (`MatcherModel.Row.isConfidentMatch`)
 /// used by the interactive matcher's auto-include and the background

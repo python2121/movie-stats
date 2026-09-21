@@ -4,14 +4,16 @@ import SQLite3
 /// SQLite destructor sentinel. SQLite needs to know whether a bound string
 /// outlives the call; `SQLITE_TRANSIENT` tells it to copy the bytes itself.
 /// It isn't exposed to Swift, so we recreate it here.
-private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
-enum MovieStoreError: Error, CustomStringConvertible {
+public enum MovieStoreError: Error, CustomStringConvertible, LocalizedError {
     case open(String)
     case exec(String)
     case prepare(String)
 
-    var description: String {
+    public var errorDescription: String? { description }
+
+    public var description: String {
         switch self {
         case .open(let m): return "Could not open database: \(m)"
         case .exec(let m): return "Database error: \(m)"
@@ -25,23 +27,34 @@ enum MovieStoreError: Error, CustomStringConvertible {
 /// The base `movies` table only stores file-scan facts (path / filename /
 /// size). Anything ffprobe learns later is added in additional nullable
 /// columns by `migrate()`, so older databases keep working untouched.
-final class MovieStore {
+public final class MovieStore {
     private var db: OpaquePointer?
+    /// The file this connection is open on. Lets a caller open a second,
+    /// read-only connection to the same database (the snapshot export).
+    public let url: URL
 
     /// Opens (creating if needed) the database in Application Support and
     /// ensures the schema exists.
-    convenience init() throws {
+    public convenience init() throws {
         try self.init(url: Self.databaseURL())
     }
 
-    /// Opens the database at an explicit URL. The app always uses the
-    /// Application Support location via `init()`; the explicit-URL form
-    /// exists so tests can point at a throwaway temp file instead of
-    /// clobbering the user's real library.
-    init(url: URL) throws {
-        if sqlite3_open(url.path, &db) != SQLITE_OK {
-            throw MovieStoreError.open(lastErrorMessage())
+    /// Opens the database at an explicit URL. The Mac app uses the
+    /// Application Support location via `init()`; tests point this at a
+    /// throwaway temp file, and the phone opens its local snapshot copy
+    /// with `readOnly: true` — no WAL switch, no schema creation, no
+    /// migration, so the copy stays a single untouched file and every
+    /// mutating method fails fast instead of silently editing a snapshot.
+    public init(url: URL, readOnly: Bool = false) throws {
+        self.url = url
+        let flags = readOnly ? SQLITE_OPEN_READONLY : (SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE)
+        if sqlite3_open_v2(url.path, &db, flags, nil) != SQLITE_OK {
+            let message = lastErrorMessage()
+            sqlite3_close(db)
+            db = nil
+            throw MovieStoreError.open(message)
         }
+        guard !readOnly else { return }
         try exec("PRAGMA journal_mode = WAL;")
         try exec("""
             CREATE TABLE IF NOT EXISTS movies (
@@ -55,8 +68,20 @@ final class MovieStore {
     }
 
     deinit {
-        sqlite3_close(db)
+        sqlite3_close_v2(db)
     }
+
+    /// Closes the connection now rather than whenever ARC gets around to
+    /// it. Callers that are about to replace the database file underneath
+    /// (the phone's snapshot swap) need the close to have happened.
+    public func close() {
+        sqlite3_close_v2(db)
+        db = nil
+    }
+
+    /// The raw connection, for same-module extensions that need to bind
+    /// parameters (`MovieStore+Snapshot`).
+    var connection: OpaquePointer? { db }
 
     /// Adds any media-metadata columns that don't already exist. Each new
     /// column is nullable so existing rows stay valid until the next probe.
@@ -313,7 +338,7 @@ final class MovieStore {
     /// state). Rows outside the root are still swept so switching library
     /// directories works. The stat cost applies only to rows about to be
     /// deleted — normally zero to a handful.
-    func replaceAll(_ files: [ScannedFile], verifyingRemovalsUnder root: String? = nil) throws {
+    public func replaceAll(_ files: [ScannedFile], verifyingRemovalsUnder root: String? = nil) throws {
         try exec("BEGIN IMMEDIATE TRANSACTION;")
         do {
             let now = Date().timeIntervalSince1970
@@ -414,7 +439,7 @@ final class MovieStore {
 
     /// Full-replace of the sidecar subtitle inventory, run as part of every
     /// library rescan.
-    func replaceAllSubtitleFiles(_ subtitles: [SubtitleFile]) throws {
+    public func replaceAllSubtitleFiles(_ subtitles: [SubtitleFile]) throws {
         try exec("BEGIN IMMEDIATE TRANSACTION;")
         do {
             try exec("DELETE FROM subtitle_files;")
@@ -457,7 +482,7 @@ final class MovieStore {
     }
 
     /// Sidecar subtitles attributed to one movie, for the detail sheet.
-    func subtitleFiles(forMoviePath path: String) throws -> [SubtitleFile] {
+    public func subtitleFiles(forMoviePath path: String) throws -> [SubtitleFile] {
         let sql = """
             SELECT path, movie_path, filename, size, language, descriptor,
                    is_sdh, is_forced, format
@@ -494,7 +519,7 @@ final class MovieStore {
     /// release date payload for the displayed name, then left-joins the
     /// IMDb ratings cache. Unmatched movies / missing ratings are left
     /// nil — the view layer handles the absence.
-    func allMovies() throws -> [MovieFile] {
+    public func allMovies() throws -> [MovieFile] {
         let sql = """
             SELECT m.path, m.filename, m.size, m.date_scanned,
                    m.width, m.height, m.duration, m.bitrate,
@@ -536,7 +561,7 @@ final class MovieStore {
     /// Paths + sizes for rows that haven't been probed yet. Used by the
     /// probing pass; size is returned alongside so the classifier doesn't
     /// have to look it up again.
-    func filesMissingMetadata() throws -> [(path: String, size: Int64)] {
+    public func filesMissingMetadata() throws -> [(path: String, size: Int64)] {
         let sql = "SELECT path, size FROM movies WHERE probed_at IS NULL;"
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
@@ -555,7 +580,7 @@ final class MovieStore {
 
     /// Writes a probe result for a single file. `movieType` is the classifier
     /// output; `probedAt` is set to now so the row is skipped next pass.
-    func updateMetadata(path: String, info: MediaInfo, movieType: String) throws {
+    public func updateMetadata(path: String, info: MediaInfo, movieType: String) throws {
         let sql = """
             UPDATE movies SET
                 width = ?, height = ?, duration = ?, bitrate = ?,
@@ -602,14 +627,14 @@ final class MovieStore {
 
     /// Wipes `probed_at` for every row so the next probing pass re-reads them
     /// all. Used by the "Reprobe" action.
-    func clearAllMetadata() throws {
+    public func clearAllMetadata() throws {
         try exec("UPDATE movies SET probed_at = NULL;")
     }
 
     /// Re-keys a movie row to a new on-disk location after a rename or move.
     /// The TMDB match, probed metadata, and parsed-title columns all stay
     /// intact because we're updating in place rather than insert-delete.
-    func updatePath(oldPath: String, newPath: String, newFilename: String) throws {
+    public func updatePath(oldPath: String, newPath: String, newFilename: String) throws {
         let sql = "UPDATE movies SET path = ?, filename = ? WHERE path = ?;"
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
@@ -637,7 +662,7 @@ final class MovieStore {
     /// Doesn't touch the `tmdb_movies` row — caller persists the detail
     /// separately via `upsertTMDBDetail` (so multiple file copies of the
     /// same movie share one row in `tmdb_movies`).
-    func setTMDBMatch(
+    public func setTMDBMatch(
         forPath path: String,
         tmdbID: Int?,
         confirmedYear: Int?,
@@ -694,7 +719,7 @@ final class MovieStore {
 
     /// Inserts (or replaces) the full TMDB detail for `tmdb_id`. Complex
     /// nested objects are JSON-encoded so we don't drift from TMDB's shape.
-    func upsertTMDBDetail(_ detail: TMDBMovieDetail) throws {
+    public func upsertTMDBDetail(_ detail: TMDBMovieDetail) throws {
         let sql = """
             INSERT OR REPLACE INTO tmdb_movies (
                 tmdb_id, imdb_id, title, original_title, original_language,
@@ -748,7 +773,7 @@ final class MovieStore {
 
     /// Reads a previously-cached TMDB detail back from disk, or nil if we've
     /// never matched this id.
-    func tmdbDetail(forID id: Int) throws -> TMDBMovieDetail? {
+    public func tmdbDetail(forID id: Int) throws -> TMDBMovieDetail? {
         let sql = """
             SELECT tmdb_id, imdb_id, title, original_title, original_language,
                    tagline, overview, release_date, runtime, status,
@@ -867,7 +892,7 @@ final class MovieStore {
 
     /// Removes a movie row after its file has been deleted from disk —
     /// keeps the UI honest without waiting for the next full rescan.
-    func deleteMovie(path: String) throws {
+    public func deleteMovie(path: String) throws {
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, "DELETE FROM movies WHERE path = ?;", -1, &stmt, nil) == SQLITE_OK else {
             throw MovieStoreError.prepare(lastErrorMessage())
@@ -879,7 +904,7 @@ final class MovieStore {
         }
     }
 
-    func deleteSubtitleFile(path: String) throws {
+    public func deleteSubtitleFile(path: String) throws {
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, "DELETE FROM subtitle_files WHERE path = ?;", -1, &stmt, nil) == SQLITE_OK else {
             throw MovieStoreError.prepare(lastErrorMessage())
@@ -897,7 +922,7 @@ final class MovieStore {
     /// key; re-importing the same file updates the surrounding
     /// columns. The `added_at` stamp passed in survives reinserts —
     /// callers preserve the original when relevant.
-    func addExtra(_ extra: ExtraFile) throws {
+    public func addExtra(_ extra: ExtraFile) throws {
         let sql = """
             INSERT OR REPLACE INTO extras
                 (path, parent_movie_path, parent_tmdb_id, category,
@@ -944,7 +969,7 @@ final class MovieStore {
     /// the walk's extras half (moved into place mid-walk). Rows outside the
     /// root (a previous library root) are left untouched so switching back
     /// restores them.
-    func reconcileExtras(_ discovered: [ExtraFile], underRoot root: String) throws {
+    public func reconcileExtras(_ discovered: [ExtraFile], underRoot root: String) throws {
         let standardized = URL(fileURLWithPath: root).standardizedFileURL.path
         let rootPrefix = standardized.hasSuffix("/") ? standardized : standardized + "/"
 
@@ -1010,7 +1035,7 @@ final class MovieStore {
 
     /// Every recorded extra, ordered by parent path then filename so
     /// extras for the same movie cluster together.
-    func allExtras() throws -> [ExtraFile] {
+    public func allExtras() throws -> [ExtraFile] {
         try queryExtras(
             sql: """
                 SELECT path, parent_movie_path, parent_tmdb_id,
@@ -1023,7 +1048,7 @@ final class MovieStore {
     }
 
     /// Extras attributed to one specific movie path.
-    func extras(forMoviePath path: String) throws -> [ExtraFile] {
+    public func extras(forMoviePath path: String) throws -> [ExtraFile] {
         try queryExtras(
             sql: """
                 SELECT path, parent_movie_path, parent_tmdb_id,
@@ -1038,7 +1063,7 @@ final class MovieStore {
         )
     }
 
-    func deleteExtra(path: String) throws {
+    public func deleteExtra(path: String) throws {
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, "DELETE FROM extras WHERE path = ?;", -1, &stmt, nil) == SQLITE_OK else {
             throw MovieStoreError.prepare(lastErrorMessage())
@@ -1079,7 +1104,7 @@ final class MovieStore {
     }
 
     /// Marks a movie watched (now) or unwatched (nil).
-    func setWatched(path: String, watchedAt: Date?) throws {
+    public func setWatched(path: String, watchedAt: Date?) throws {
         let sql = "UPDATE movies SET watched_at = ? WHERE path = ?;"
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
@@ -1094,7 +1119,7 @@ final class MovieStore {
     }
 
     /// 1–5 stars, nil to clear.
-    func setPersonalRating(path: String, rating: Int?) throws {
+    public func setPersonalRating(path: String, rating: Int?) throws {
         let sql = "UPDATE movies SET personal_rating = ? WHERE path = ?;"
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
@@ -1110,7 +1135,7 @@ final class MovieStore {
 
     /// Every sidecar subtitle row — used by the Reports window for the
     /// missing-English and VobSub-orphan scans.
-    func allSubtitleFiles() throws -> [SubtitleFile] {
+    public func allSubtitleFiles() throws -> [SubtitleFile] {
         let sql = """
             SELECT path, movie_path, filename, size, language, descriptor,
                    is_sdh, is_forced, format
@@ -1147,7 +1172,7 @@ final class MovieStore {
     /// Pinned to one transaction so the table never appears half-loaded
     /// to other reads.
     @discardableResult
-    func replaceAllIMDbRatings(_ ratings: [(imdbID: String, rating: Double, votes: Int)]) throws -> Int {
+    public func replaceAllIMDbRatings(_ ratings: [(imdbID: String, rating: Double, votes: Int)]) throws -> Int {
         try exec("BEGIN IMMEDIATE TRANSACTION;")
         var inserted = 0
         do {
@@ -1183,7 +1208,7 @@ final class MovieStore {
 
     /// Single rating lookup by tconst. Used for ad-hoc queries; the main
     /// library list already JOINs and hydrates this via `allMovies`.
-    func imdbRating(forIMDbID id: String) -> (rating: Double, votes: Int)? {
+    public func imdbRating(forIMDbID id: String) -> (rating: Double, votes: Int)? {
         let sql = "SELECT avg_rating, num_votes FROM imdb_ratings WHERE imdb_id = ?;"
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return nil }
@@ -1195,7 +1220,7 @@ final class MovieStore {
 
     /// Returns the dataset's last-downloaded timestamp + how many ratings
     /// are cached. Both nil if the user has never imported.
-    func imdbMetadata() -> (lastDownloadedAt: Date?, entryCount: Int) {
+    public func imdbMetadata() -> (lastDownloadedAt: Date?, entryCount: Int) {
         let sql = "SELECT last_downloaded_at, entry_count FROM imdb_metadata WHERE id = 1;"
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return (nil, 0) }

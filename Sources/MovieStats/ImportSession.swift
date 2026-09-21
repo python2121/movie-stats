@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 import Observation
 
@@ -671,6 +672,9 @@ final class ImportSession: MovieScope {
                     store: store
                 )
                 appModel.reloadFromStore()
+                // The matches above went straight to the store, so the
+                // pass-end publish (fired inside rescan) predates them.
+                appModel.scheduleSnapshotPublish()
             }
             guard let self else { return }
             if let syncError {

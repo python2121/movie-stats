@@ -1,3 +1,4 @@
+import MovieStatsCore
 import AppKit
 import SwiftUI
 
@@ -47,6 +48,7 @@ struct MovieStatsApp: App {
 
         Settings {
             SettingsView()
+                .environment(model)
                 .environment(smartImport)
         }
 
@@ -204,6 +206,10 @@ private struct LibraryCommands: Commands {
             .disabled(!model.hasDirectory)
 
             Button("IMDb Ratings…") { openWindow(id: "imdb-ratings") }
+
+            Button("Publish Snapshot for iPhone") { Task { await model.publishSnapshot() } }
+                .disabled(!model.hasDirectory || model.snapshotPublisher == nil
+                          || model.snapshotPublisher?.isPublishing == true)
 
             Divider()
 

@@ -4,15 +4,15 @@ import Foundation
 
 /// One movie row returned by TMDB's `search/movie` endpoint. Slim — enough to
 /// show in the matcher table and the manual-pick sheet.
-struct TMDBMovie: Decodable, Sendable, Hashable, Identifiable {
-    let id: Int
-    let title: String
-    let originalTitle: String?
-    let releaseDate: String?
-    let overview: String?
-    let voteAverage: Double?
-    let voteCount: Int?
-    let posterPath: String?
+public struct TMDBMovie: Decodable, Sendable, Hashable, Identifiable {
+    public let id: Int
+    public let title: String
+    public let originalTitle: String?
+    public let releaseDate: String?
+    public let overview: String?
+    public let voteAverage: Double?
+    public let voteCount: Int?
+    public let posterPath: String?
 
     enum CodingKeys: String, CodingKey {
         case id, title, overview
@@ -23,29 +23,49 @@ struct TMDBMovie: Decodable, Sendable, Hashable, Identifiable {
         case posterPath = "poster_path"
     }
 
-    var year: String? {
+    public var year: String? {
         guard let date = releaseDate, date.count >= 4 else { return nil }
         return String(date.prefix(4))
     }
 
-    var displayTitle: String {
+    public var displayTitle: String {
         if let year { return "\(title) (\(year))" }
         return title
+    }
+
+    public init(
+        id: Int,
+        title: String,
+        originalTitle: String?,
+        releaseDate: String?,
+        overview: String?,
+        voteAverage: Double?,
+        voteCount: Int?,
+        posterPath: String?
+    ) {
+        self.id = id
+        self.title = title
+        self.originalTitle = originalTitle
+        self.releaseDate = releaseDate
+        self.overview = overview
+        self.voteAverage = voteAverage
+        self.voteCount = voteCount
+        self.posterPath = posterPath
     }
 }
 
 // MARK: - Full detail rows (everything we persist)
 
-struct TMDBGenre: Codable, Sendable, Hashable {
-    let id: Int
-    let name: String
+public struct TMDBGenre: Codable, Sendable, Hashable {
+    public let id: Int
+    public let name: String
 }
 
-struct TMDBCompany: Codable, Sendable, Hashable {
-    let id: Int
-    let name: String
-    let logoPath: String?
-    let originCountry: String?
+public struct TMDBCompany: Codable, Sendable, Hashable {
+    public let id: Int
+    public let name: String
+    public let logoPath: String?
+    public let originCountry: String?
 
     enum CodingKeys: String, CodingKey {
         case id, name
@@ -54,9 +74,9 @@ struct TMDBCompany: Codable, Sendable, Hashable {
     }
 }
 
-struct TMDBCountry: Codable, Sendable, Hashable {
-    let iso31661: String
-    let name: String
+public struct TMDBCountry: Codable, Sendable, Hashable {
+    public let iso31661: String
+    public let name: String
 
     enum CodingKeys: String, CodingKey {
         case iso31661 = "iso_3166_1"
@@ -64,10 +84,10 @@ struct TMDBCountry: Codable, Sendable, Hashable {
     }
 }
 
-struct TMDBLanguage: Codable, Sendable, Hashable {
-    let iso6391: String
-    let name: String
-    let englishName: String?
+public struct TMDBLanguage: Codable, Sendable, Hashable {
+    public let iso6391: String
+    public let name: String
+    public let englishName: String?
 
     enum CodingKeys: String, CodingKey {
         case iso6391 = "iso_639_1"
@@ -76,11 +96,11 @@ struct TMDBLanguage: Codable, Sendable, Hashable {
     }
 }
 
-struct TMDBCollection: Codable, Sendable, Hashable {
-    let id: Int
-    let name: String
-    let posterPath: String?
-    let backdropPath: String?
+public struct TMDBCollection: Codable, Sendable, Hashable {
+    public let id: Int
+    public let name: String
+    public let posterPath: String?
+    public let backdropPath: String?
 
     enum CodingKeys: String, CodingKey {
         case id, name
@@ -94,12 +114,12 @@ struct TMDBCollection: Codable, Sendable, Hashable {
 /// One entry in `/movie/{id}/release_dates`'s nested `release_dates` array.
 /// `type` codes: 1=Premiere, 2=Theatrical limited, 3=Theatrical, 4=Digital,
 /// 5=Physical, 6=TV.
-struct TMDBReleaseDate: Codable, Sendable, Hashable {
-    let certification: String?
-    let iso6391: String?
-    let note: String?
-    let releaseDate: String?
-    let type: Int?
+public struct TMDBReleaseDate: Codable, Sendable, Hashable {
+    public let certification: String?
+    public let iso6391: String?
+    public let note: String?
+    public let releaseDate: String?
+    public let type: Int?
 
     enum CodingKeys: String, CodingKey {
         case certification, note, type
@@ -108,9 +128,9 @@ struct TMDBReleaseDate: Codable, Sendable, Hashable {
     }
 }
 
-struct TMDBReleaseDateGroup: Codable, Sendable, Hashable {
-    let iso31661: String
-    let releaseDates: [TMDBReleaseDate]
+public struct TMDBReleaseDateGroup: Codable, Sendable, Hashable {
+    public let iso31661: String
+    public let releaseDates: [TMDBReleaseDate]
 
     enum CodingKeys: String, CodingKey {
         case iso31661 = "iso_3166_1"
@@ -120,43 +140,43 @@ struct TMDBReleaseDateGroup: Codable, Sendable, Hashable {
 
 /// Top-level shape returned by `append_to_response=release_dates`. Wrapped in
 /// a `results` array keyed by country.
-struct TMDBReleaseDates: Codable, Sendable, Hashable {
-    let results: [TMDBReleaseDateGroup]
+public struct TMDBReleaseDates: Codable, Sendable, Hashable {
+    public let results: [TMDBReleaseDateGroup]
 }
 
 /// Full /movie/{id} response. Everything optional except `id` and `title`
 /// because TMDB is loose about which fields it returns for sparser titles.
-struct TMDBMovieDetail: Codable, Sendable, Hashable {
-    let id: Int
-    let imdbID: String?
-    let title: String
-    let originalTitle: String?
-    let originalLanguage: String?
-    let tagline: String?
-    let overview: String?
-    let releaseDate: String?
-    let runtime: Int?
-    let status: String?
-    let budget: Int?
-    let revenue: Int?
-    let popularity: Double?
-    let voteAverage: Double?
-    let voteCount: Int?
-    let adult: Bool?
-    let video: Bool?
-    let backdropPath: String?
-    let posterPath: String?
-    let homepage: String?
-    let genres: [TMDBGenre]?
-    let productionCompanies: [TMDBCompany]?
-    let productionCountries: [TMDBCountry]?
-    let spokenLanguages: [TMDBLanguage]?
-    let belongsToCollection: TMDBCollection?
+public struct TMDBMovieDetail: Codable, Sendable, Hashable {
+    public let id: Int
+    public let imdbID: String?
+    public let title: String
+    public let originalTitle: String?
+    public let originalLanguage: String?
+    public let tagline: String?
+    public let overview: String?
+    public let releaseDate: String?
+    public let runtime: Int?
+    public let status: String?
+    public let budget: Int?
+    public let revenue: Int?
+    public let popularity: Double?
+    public let voteAverage: Double?
+    public let voteCount: Int?
+    public let adult: Bool?
+    public let video: Bool?
+    public let backdropPath: String?
+    public let posterPath: String?
+    public let homepage: String?
+    public let genres: [TMDBGenre]?
+    public let productionCompanies: [TMDBCompany]?
+    public let productionCountries: [TMDBCountry]?
+    public let spokenLanguages: [TMDBLanguage]?
+    public let belongsToCollection: TMDBCollection?
     /// Per-country release dates from `append_to_response=release_dates` — lets
     /// us pick the US theatrical release year instead of TMDB's
     /// country-of-origin `release_date`, which is often a festival premiere
     /// a year earlier for foreign films.
-    let releaseDates: TMDBReleaseDates?
+    public let releaseDates: TMDBReleaseDates?
 
     enum CodingKeys: String, CodingKey {
         case id, title, tagline, overview, runtime, status, budget, revenue
@@ -185,7 +205,7 @@ struct TMDBMovieDetail: Codable, Sendable, Hashable {
     ///
     /// Skips Digital (4), Physical (5), and TV (6) — those don't move the
     /// canonical "year of release" needle.
-    var preferredReleaseDate: String? {
+    public var preferredReleaseDate: String? {
         Self.preferredReleaseDate(releaseDates: releaseDates, releaseDate: releaseDate)
     }
 
@@ -194,7 +214,7 @@ struct TMDBMovieDetail: Codable, Sendable, Hashable {
     /// list query JOINs onto `tmdb_movies` and we want to derive the
     /// canonical year for display without rebuilding a full
     /// `TMDBMovieDetail`).
-    static func preferredReleaseDate(
+    public static func preferredReleaseDate(
         releaseDates: TMDBReleaseDates?,
         releaseDate: String?
     ) -> String? {
@@ -213,13 +233,13 @@ struct TMDBMovieDetail: Codable, Sendable, Hashable {
         return earliest ?? releaseDate
     }
 
-    var year: String? {
+    public var year: String? {
         let source = preferredReleaseDate ?? releaseDate
         guard let date = source, date.count >= 4 else { return nil }
         return String(date.prefix(4))
     }
 
-    var displayTitle: String {
+    public var displayTitle: String {
         if let year { return "\(title) (\(year))" }
         return title
     }
@@ -227,14 +247,14 @@ struct TMDBMovieDetail: Codable, Sendable, Hashable {
 
 // MARK: - Videos (trailers)
 
-struct TMDBVideo: Decodable, Sendable, Hashable {
-    let key: String
-    let site: String
-    let type: String
-    let name: String
-    let official: Bool?
+public struct TMDBVideo: Decodable, Sendable, Hashable {
+    public let key: String
+    public let site: String
+    public let type: String
+    public let name: String
+    public let official: Bool?
 
-    var youtubeURL: URL? {
+    public var youtubeURL: URL? {
         guard site.lowercased() == "youtube" else { return nil }
         return URL(string: "https://www.youtube.com/watch?v=\(key)")
     }
@@ -243,12 +263,12 @@ struct TMDBVideo: Decodable, Sendable, Hashable {
 // MARK: - Collection detail
 
 /// `/collection/{id}` response — the franchise and every movie in it.
-struct TMDBCollectionDetail: Decodable, Sendable, Hashable {
-    let id: Int
-    let name: String
-    let overview: String?
-    let posterPath: String?
-    let parts: [TMDBMovie]
+public struct TMDBCollectionDetail: Decodable, Sendable, Hashable {
+    public let id: Int
+    public let name: String
+    public let overview: String?
+    public let posterPath: String?
+    public let parts: [TMDBMovie]
 
     enum CodingKeys: String, CodingKey {
         case id, name, overview, parts
@@ -261,22 +281,22 @@ struct TMDBCollectionDetail: Decodable, Sendable, Hashable {
 /// Tiny URLSession-based wrapper around TMDB's v3 API. Supports either auth
 /// style transparently — a long bearer-style v4 token goes in the
 /// Authorization header, a 32-char v3 API key goes in the query string.
-enum TMDBService {
-    static let apiKeyDefaultsKey = "tmdbAPIKey"
+public enum TMDBService {
+    public static let apiKeyDefaultsKey = "tmdbAPIKey"
     /// Base URL for poster/backdrop thumbnails. Most TMDB clients use w500
     /// for poster cards — good quality without huge bytes.
-    static let imageBaseURL = "https://image.tmdb.org/t/p/w500"
+    public static let imageBaseURL = ImageSize.w500.base
     /// Higher-resolution version for the detail view.
-    static let imageOriginalURL = "https://image.tmdb.org/t/p/original"
+    public static let imageOriginalURL = ImageSize.original.base
 
-    enum TMDBError: Error, LocalizedError {
+    public enum TMDBError: Error, LocalizedError {
         case missingAPIKey
         case http(Int, String)
         case decode
         case noResults
         case cancelled
 
-        var errorDescription: String? {
+        public var errorDescription: String? {
             switch self {
             case .missingAPIKey:
                 return "No TMDB API key configured."
@@ -292,13 +312,13 @@ enum TMDBService {
         }
     }
 
-    static var apiKey: String? {
+    public static var apiKey: String? {
         let raw = UserDefaults.standard.string(forKey: apiKeyDefaultsKey)?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return raw.isEmpty ? nil : raw
     }
 
-    static func setAPIKey(_ key: String) {
+    public static func setAPIKey(_ key: String) {
         let cleaned = key.trimmingCharacters(in: .whitespacesAndNewlines)
         if cleaned.isEmpty {
             UserDefaults.standard.removeObject(forKey: apiKeyDefaultsKey)
@@ -309,7 +329,7 @@ enum TMDBService {
 
     /// Returns the first search hit for `title` + `year`. Convenience wrapper
     /// around `searchMovies` for callers that just want the best guess.
-    static func searchMovie(title: String, year: Int?) async throws -> TMDBMovie {
+    public static func searchMovie(title: String, year: Int?) async throws -> TMDBMovie {
         let results = try await searchMovies(title: title, year: year)
         guard let first = results.first else { throw TMDBError.noResults }
         return first
@@ -333,7 +353,7 @@ enum TMDBService {
     /// release sitting alongside) would otherwise inherit the
     /// wrapper's id by accident and silently match to the parent
     /// movie's TMDB record.
-    static func tmdbID(fromPath path: String) -> Int? {
+    public static func tmdbID(fromPath path: String) -> Int? {
         let basename = (path as NSString).lastPathComponent
         let pattern = #"\{[tT][mM][dD][bB]-(\d+)\}"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
@@ -356,7 +376,7 @@ enum TMDBService {
     /// original input as-is for titles where TMDB handles diacritics
     /// correctly, and falls back transparently for the ones where it
     /// doesn't.
-    static func searchMovies(title: String, year: Int?) async throws -> [TMDBMovie] {
+    public static func searchMovies(title: String, year: Int?) async throws -> [TMDBMovie] {
         let results = try await rawSearch(title: title, year: year)
         if !results.isEmpty { return results }
         let stripped = title.folding(options: .diacriticInsensitive, locale: nil)
@@ -395,7 +415,7 @@ enum TMDBService {
 
     /// Fetches the full `/movie/{id}` payload — needed before persisting a
     /// match so we capture genres / production info / collection / etc.
-    static func details(forID id: Int) async throws -> TMDBMovieDetail {
+    public static func details(forID id: Int) async throws -> TMDBMovieDetail {
         guard let key = apiKey else { throw TMDBError.missingAPIKey }
 
         var components = URLComponents(string: "https://api.themoviedb.org/3/movie/\(id)")!
@@ -419,7 +439,7 @@ enum TMDBService {
 
     /// Best YouTube trailer for a movie: official trailers first, then any
     /// trailer, then a teaser. Nil when TMDB has no usable video.
-    static func trailer(forID id: Int) async throws -> TMDBVideo? {
+    public static func trailer(forID id: Int) async throws -> TMDBVideo? {
         guard let key = apiKey else { throw TMDBError.missingAPIKey }
 
         var components = URLComponents(string: "https://api.themoviedb.org/3/movie/\(id)/videos")!
@@ -444,7 +464,7 @@ enum TMDBService {
 
     /// Full `/collection/{id}` payload — every movie in a franchise. Used by
     /// the Collections window to find what's missing from the library.
-    static func collection(forID id: Int) async throws -> TMDBCollectionDetail {
+    public static func collection(forID id: Int) async throws -> TMDBCollectionDetail {
         guard let key = apiKey else { throw TMDBError.missingAPIKey }
 
         var components = URLComponents(string: "https://api.themoviedb.org/3/collection/\(id)")!
@@ -462,9 +482,24 @@ enum TMDBService {
         return decoded
     }
 
+    /// TMDB image CDN sizes. Image URLs need no API key, so a client that
+    /// only has a `poster_path` can still fetch artwork.
+    public enum ImageSize: String, Sendable {
+        case w185, w342, w500, w780, original
+
+        var base: String { "https://image.tmdb.org/t/p/\(rawValue)" }
+    }
+
+    /// `https://image.tmdb.org/t/p/<size><path>` for a TMDB poster or
+    /// backdrop path, or nil when the path is empty.
+    public static func imageURL(path: String?, size: ImageSize) -> URL? {
+        guard let path, !path.isEmpty else { return nil }
+        return URL(string: size.base + path)
+    }
+
     /// Downloads the bytes for a poster path (e.g. `/abc.jpg`) at the
     /// caller-chosen size. `nil` if the path is empty.
-    static func downloadImage(path: String?, base: String = imageBaseURL) async throws -> Data? {
+    public static func downloadImage(path: String?, base: String = imageBaseURL) async throws -> Data? {
         guard let path, !path.isEmpty else { return nil }
         let url = URL(string: base + path)!
         let (data, response) = try await URLSession.shared.data(from: url)

@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// Describes a kind of file the user can scan for and clean up in its own

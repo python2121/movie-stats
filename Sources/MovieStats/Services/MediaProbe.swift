@@ -1,35 +1,5 @@
+import MovieStatsCore
 import Foundation
-
-/// Container for everything we extract from one file via `ffprobe`. Optional
-/// numeric fields are nil when ffprobe doesn't report them (the file might
-/// be audio-only, or the header didn't include the info).
-struct MediaInfo: Sendable {
-    var width: Int?
-    var height: Int?
-    var durationSeconds: Double?
-    var bitrate: Int?
-    var videoCodec: String?
-    var container: String?
-    var pixFmt: String?
-    var is10Bit: Bool
-    /// "HDR10", "HLG", or nil. Dolby Vision is orthogonal (a row can be both
-    /// HDR10 and DV at the same time on a UHD disc).
-    var hdrFormat: String?
-    var hasDolbyVision: Bool
-    var videoTracks: Int
-    var audioTracks: Int
-    var subtitleTracks: Int
-    /// Per-track audio codec names, in stream order (e.g. `["truehd", "ac3"]`).
-    var audioCodecs: [String]
-    /// Per-track audio channel counts, matched to `audioCodecs` by index.
-    var audioChannels: [Int]
-    /// Per-track audio language codes (ISO 639), matched to `audioCodecs` by
-    /// index. `"und"` when ffprobe couldn't determine one.
-    var audioLanguages: [String]
-    var subtitleCodecs: [String]
-    /// Per-track subtitle language codes, matched to `subtitleCodecs` by index.
-    var subtitleLanguages: [String]
-}
 
 /// Spawns `ffprobe` and parses its JSON output into a `MediaInfo`. The binary
 /// is preferred from inside the .app bundle (Resources/ffprobe), with a

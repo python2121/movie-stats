@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 import Observation
 

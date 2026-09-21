@@ -87,6 +87,19 @@ open MovieStats.app
   Anthropic subscription; the panel hides itself when the binary
   isn't found.
 
+### iPhone companion
+
+`MovieStatsPhone/` is a read-only viewer for the same library. The Mac app
+publishes a ~2 MB snapshot of the database to `iCloud Drive/MovieStats`
+after every scan (Settings → iPhone); the phone copies it locally, so it
+works offline, and loads posters from TMDB as you scroll. Movies and
+extras can be handed to VLC or Infuse over SMB — on your network or over
+Tailscale — from the detail screen.
+
+Open `MovieStatsPhone/MovieStatsPhone.xcodeproj` in Xcode, pick your team
+under Signing & Capabilities, and run on your phone. On first launch,
+choose the `MovieStats` folder in iCloud Drive.
+
 ---
 
 ## License

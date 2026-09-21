@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// Builds `extras` rows from the videos a library walk filtered out as

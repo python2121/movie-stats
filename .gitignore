@@ -11,11 +11,15 @@
 # Generated app bundle (produced by ./build-app.sh)
 /*.app
 
-# Xcode (we don't use a full Xcode project but defensive in case anyone opens one)
+# Xcode. The Mac app is plain SwiftPM; the iPhone app in MovieStatsPhone/ is
+# the one checked-in project (hand-written, synchronized folders — no
+# per-file entries to keep in sync). Per-user state stays out.
 *.xcodeproj
+!/MovieStatsPhone/MovieStatsPhone.xcodeproj
 *.xcuserstate
 *.xcuserdatad/
 xcuserdata/
+/MovieStatsPhone/MovieStatsPhone.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
 
 # Vendored / downloaded binaries — Resources/ffprobe is fetched on demand by
 # ./Tools/fetch-ffprobe.sh and bundled into the .app at build time, never

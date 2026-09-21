@@ -1,3 +1,4 @@
+import MovieStatsCore
 import AppKit
 import Charts
 import QuickLook
@@ -65,18 +66,7 @@ struct ContentView: View {
         return min(Self.panelAbsoluteMaxWidth, dynamicMax)
     }
 
-    enum SortMode: String, CaseIterable, Identifiable {
-        case sizeDescending = "Largest First"
-        case titleAscending = "Title A→Z"
-        case ratingDescending = "Highest Rated"
-        case personalRatingDescending = "My Rating"
-        case bitrateDescending = "Highest Bitrate"
-        case runtimeAscending = "Shortest Runtime"
-        case yearDescending = "Newest First"
-        case recentlyAdded = "Recently Added"
-        case recentlyWatched = "Recently Watched"
-        var id: String { rawValue }
-    }
+    typealias SortMode = MovieSortMode
 
     /// Filters the main list by whether a file has been matched to a TMDB
     /// record. Driven by `MovieFile.tmdbId`.
@@ -896,154 +886,7 @@ struct ContentView: View {
     /// which broke for multi-part movies where the row's true size
     /// was the sum of its parts.
     private var displayRows: [MovieRow] {
-        var groups: [String: [MovieFile]] = [:]
-        var order: [String] = []
-        for movie in filteredMovies {
-            let key: String
-            if let id = movie.tmdbId {
-                let edition = (movie.customEdition ?? "")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                    .lowercased()
-                key = "tmdb:\(id)|\(edition)"
-            } else {
-                // Unmatched files can't be canonically grouped — give
-                // each its own bucket keyed by path so iteration stays
-                // stable across renders.
-                key = "unmatched:\(movie.path)"
-            }
-            if groups[key] == nil {
-                groups[key] = []
-                order.append(key)
-            }
-            groups[key]!.append(movie)
-        }
-
-        // Index extras by TMDB id so each row picks up its own
-        // attributed set in O(1) instead of scanning the global list
-        // for every row.
-        let extrasByTMDB: [Int: [ExtraFile]] = Dictionary(
-            grouping: model.extras.filter { $0.parentTMDBId != nil },
-            by: { $0.parentTMDBId! }
-        )
-
-        // Build unranked rows; intra-row file order is **quality-
-        // major** — best quality bucket first, parts ascending
-        // within a bucket, size descending as the tiebreak. So a 2-
-        // disc 4K + 2-disc 1080p library row reads
-        // `Part 1 (4K) → Part 2 (4K) → Part 1 (1080p) → Part 2 (1080p)`
-        // in the Play menu. MovieType.allCases is the canonical
-        // best→worst ordering (4K UHD Remux > 1080p Blu-ray Remux >
-        // 4K Encode > 1080p Encode > 720p Encode > SD).
-        let typeOrder: [String: Int] = Dictionary(
-            uniqueKeysWithValues: MovieType.allCases.enumerated().map {
-                ($1.rawValue, $0)
-            }
-        )
-        let unranked: [MovieRow] = order.map { key in
-            let files = groups[key]!
-            let rep = files.max(by: { $0.size < $1.size }) ?? files[0]
-            let sorted = files.sorted { a, b in
-                let ai = a.movieType.flatMap { typeOrder[$0] } ?? Int.max
-                let bi = b.movieType.flatMap { typeOrder[$0] } ?? Int.max
-                if ai != bi { return ai < bi }
-                switch (a.partNumber, b.partNumber) {
-                case let (lhs?, rhs?) where lhs != rhs: return lhs < rhs
-                case (nil, _?): return false
-                case (_?, nil): return true
-                default: return a.size > b.size
-                }
-            }
-            let rowExtras = rep.tmdbId.flatMap { extrasByTMDB[$0] } ?? []
-            let sortedExtras = rowExtras.sorted {
-                $0.filename.localizedStandardCompare($1.filename) == .orderedAscending
-            }
-            return MovieRow(
-                rank: 0,
-                representative: rep,
-                allFiles: sorted,
-                extras: sortedExtras
-            )
-        }
-
-        // Sort the rows. Non-size sorts use the representative file's
-        // attribute — for a (tmdbId, edition) group those are the
-        // same across every file. Size sort uses the row's
-        // best-quality total so multi-part movies sit at the rank
-        // their on-disk size actually warrants.
-        let sorted: [MovieRow]
-        switch sortMode {
-        case .sizeDescending:
-            sorted = unranked.sorted { $0.bestQualityTotalSize > $1.bestQualityTotalSize }
-        case .titleAscending:
-            sorted = unranked.sorted {
-                $0.representative.sortTitle
-                    .localizedStandardCompare($1.representative.sortTitle) == .orderedAscending
-            }
-        case .ratingDescending:
-            sorted = unranked.sorted { a, b in
-                let ar = a.representative.imdbRating ?? -1
-                let br = b.representative.imdbRating ?? -1
-                if ar != br { return ar > br }
-                return a.bestQualityTotalSize > b.bestQualityTotalSize
-            }
-        case .personalRatingDescending:
-            sorted = unranked.sorted { a, b in
-                let ar = a.representative.personalRating ?? 0
-                let br = b.representative.personalRating ?? 0
-                if ar != br { return ar > br }
-                let ai = a.representative.imdbRating ?? -1
-                let bi = b.representative.imdbRating ?? -1
-                if ai != bi { return ai > bi }
-                return a.bestQualityTotalSize > b.bestQualityTotalSize
-            }
-        case .bitrateDescending:
-            // Unprobed files (bitrate nil) sink to the bottom rather than
-            // reading as 0-bitrate.
-            sorted = unranked.sorted { a, b in
-                let ab = a.representative.bitrate ?? -1
-                let bb = b.representative.bitrate ?? -1
-                if ab != bb { return ab > bb }
-                return a.bestQualityTotalSize > b.bestQualityTotalSize
-            }
-        case .runtimeAscending:
-            // Unknown runtimes (unmatched movies) sink to the bottom —
-            // "what fits tonight" wants known lengths first.
-            sorted = unranked.sorted { a, b in
-                let ar = a.representative.runtimeMinutes ?? Int.max
-                let br = b.representative.runtimeMinutes ?? Int.max
-                if ar != br { return ar < br }
-                return a.bestQualityTotalSize > b.bestQualityTotalSize
-            }
-        case .yearDescending:
-            sorted = unranked.sorted { a, b in
-                let ay = a.representative.effectiveYear ?? 0
-                let by = b.representative.effectiveYear ?? 0
-                if ay != by { return ay > by }
-                return a.bestQualityTotalSize > b.bestQualityTotalSize
-            }
-        case .recentlyAdded:
-            sorted = unranked.sorted {
-                ($0.representative.firstSeenAt ?? .distantPast)
-                    > ($1.representative.firstSeenAt ?? .distantPast)
-            }
-        case .recentlyWatched:
-            sorted = unranked.sorted { a, b in
-                let aw = a.representative.watchedAt ?? .distantPast
-                let bw = b.representative.watchedAt ?? .distantPast
-                if aw != bw { return aw > bw }
-                return (a.representative.firstSeenAt ?? .distantPast)
-                    > (b.representative.firstSeenAt ?? .distantPast)
-            }
-        }
-
-        return sorted.enumerated().map { idx, row in
-            MovieRow(
-                rank: idx + 1,
-                representative: row.representative,
-                allFiles: row.allFiles,
-                extras: row.extras
-            )
-        }
+        MovieRow.build(from: filteredMovies, extras: model.extras, sortedBy: sortMode)
     }
 
     /// Sort order selector — small dropdown showing the current choice.
@@ -1970,8 +1813,8 @@ private struct MovieDetailSheet: View {
                         Text("\(idx + 1)")
                             .foregroundStyle(.secondary)
                             .gridColumnAlignment(.trailing)
-                        Text(Self.localizedLanguage(at: idx, in: movie.audioLanguages))
-                        Text(Self.audioCodecLabel(codec))
+                        Text(MediaLabels.localizedLanguage(at: idx, in: movie.audioLanguages))
+                        Text(MediaLabels.audioCodecLabel(codec))
                         Text(audioChannelText(at: idx))
                             .font(.callout.monospacedDigit())
                     }
@@ -2006,8 +1849,8 @@ private struct MovieDetailSheet: View {
                         Text("\(idx + 1)")
                             .foregroundStyle(.secondary)
                             .gridColumnAlignment(.trailing)
-                        Text(Self.localizedLanguage(at: idx, in: movie.subtitleLanguages))
-                        Text(Self.subtitleCodecLabel(codec))
+                        Text(MediaLabels.localizedLanguage(at: idx, in: movie.subtitleLanguages))
+                        Text(MediaLabels.subtitleCodecLabel(codec))
                     }
                     .font(.callout)
                     .textSelection(.enabled)
@@ -2042,7 +1885,7 @@ private struct MovieDetailSheet: View {
                         Text("\(idx + 1)")
                             .foregroundStyle(.secondary)
                             .gridColumnAlignment(.trailing)
-                        Text(sub.language.map { Self.localizedLanguage(code: $0) } ?? "—")
+                        Text(sub.language.map { MediaLabels.localizedLanguage(code: $0) } ?? "—")
                         Text(subtitleFlags(sub))
                         Text(sub.format.uppercased())
                         Text(sub.filename)
@@ -2141,7 +1984,7 @@ private struct MovieDetailSheet: View {
 
     private func audioChannelText(at idx: Int) -> String {
         let channels = idx < movie.audioChannels.count ? movie.audioChannels[idx] : 0
-        let label = Self.channelLabel(channels)
+        let label = MediaLabels.channelLabel(channels)
         return label.isEmpty ? "—" : label
     }
 
@@ -2302,178 +2145,13 @@ private struct MovieDetailSheet: View {
         return "\(w)×\(h)"
     }
 
-    private var durationText: String {
-        guard let seconds = movie.durationSeconds, seconds > 0 else { return "—" }
-        let total = Int(seconds.rounded())
-        let h = total / 3600
-        let m = (total % 3600) / 60
-        let s = total % 60
-        if h > 0 { return "\(h)h \(m)m \(s)s" }
-        if m > 0 { return "\(m)m \(s)s" }
-        return "\(s)s"
-    }
+    private var durationText: String { MediaLabels.durationLabel(seconds: movie.durationSeconds) ?? "—" }
 
-    private var bitrateText: String {
-        guard let bitrate = movie.bitrate, bitrate > 0 else { return "—" }
-        let mbps = Double(bitrate) / 1_000_000
-        return String(format: "%.1f Mbps", mbps)
-    }
+    private var bitrateText: String { MediaLabels.bitrateLabel(movie.bitrate) ?? "—" }
 
-    /// Up to this many tracks, list each one individually with its codec; past
-    /// it, fall back to a grouped count so long subtitle/audio lists stay
-    /// readable.
-    private static let detailedListThreshold = 5
+    private var audioTracksDetail: String { MediaLabels.audioTracksSummary(for: movie) }
 
-    private var audioTracksDetail: String {
-        Self.tracksDetail(
-            total: movie.audioTracks,
-            codecs: movie.audioCodecs,
-            languages: movie.audioLanguages,
-            codecLabeler: Self.audioCodecLabel,
-            perTrackSuffix: { idx in
-                let ch = idx < movie.audioChannels.count ? movie.audioChannels[idx] : 0
-                return Self.channelLabel(ch)
-            }
-        )
-    }
-
-    private var subtitleTracksDetail: String {
-        Self.tracksDetail(
-            total: movie.subtitleTracks,
-            codecs: movie.subtitleCodecs,
-            languages: movie.subtitleLanguages,
-            codecLabeler: Self.subtitleCodecLabel,
-            perTrackSuffix: { _ in "" }
-        )
-    }
-
-    /// Shared formatter for audio + subtitle track lists. Short lists are
-    /// shown per-track; long lists are grouped — by language when at least one
-    /// track is tagged with a real language, by codec when every track is
-    /// `und` (so the file gives us nothing to group on language-wise).
-    private static func tracksDetail(
-        total: Int,
-        codecs: [String],
-        languages: [String],
-        codecLabeler: (String) -> String,
-        perTrackSuffix: (Int) -> String
-    ) -> String {
-        guard total > 0 else { return "0" }
-        guard !codecs.isEmpty else { return "\(total)" }
-
-        if codecs.count <= detailedListThreshold {
-            let parts = codecs.enumerated().map { idx, codec in
-                let lang = localizedLanguage(at: idx, in: languages)
-                let codecLabel = codecLabeler(codec)
-                let suffix = perTrackSuffix(idx)
-                var bits: [String] = []
-                if lang != "Unknown" { bits.append(lang) }
-                bits.append(codecLabel)
-                if !suffix.isEmpty { bits.append(suffix) }
-                return bits.joined(separator: " ")
-            }
-            return "\(total) — \(parts.joined(separator: ", "))"
-        }
-
-        let hasKnownLanguage = languages.contains { code in
-            let lower = code.lowercased()
-            return !lower.isEmpty && lower != "und" && lower != "unknown"
-        }
-        let grouped = hasKnownLanguage
-            ? groupedByLanguage(languages, totalTracks: codecs.count)
-            : groupedByCodec(codecs, labeler: codecLabeler)
-        return "\(total) — \(grouped)"
-    }
-
-    /// Groups raw ISO 639 codes into "English ×40, French ×12, Unknown ×3"
-    /// summary text, ordered by descending count. `totalTracks` is the number
-    /// of stream entries — when `languages` is shorter (legacy DB rows), the
-    /// remainder is counted as Unknown.
-    private static func groupedByLanguage(_ languages: [String], totalTracks: Int) -> String {
-        var counts: [String: Int] = [:]
-        for i in 0..<totalTracks {
-            let code = i < languages.count ? languages[i] : "und"
-            let name = localizedLanguage(code: code)
-            counts[name, default: 0] += 1
-        }
-        return counts
-            .sorted { ($0.value, $0.key) > ($1.value, $1.key) }
-            .map { "\($0.key) ×\($0.value)" }
-            .joined(separator: ", ")
-    }
-
-    /// Falls back for files where every track is `und` — groups by codec so
-    /// the user still sees something useful (e.g. "SRT ×47, PGS ×16").
-    private static func groupedByCodec(_ codecs: [String], labeler: (String) -> String) -> String {
-        var counts: [String: Int] = [:]
-        for codec in codecs {
-            counts[labeler(codec), default: 0] += 1
-        }
-        return counts
-            .sorted { ($0.value, $0.key) > ($1.value, $1.key) }
-            .map { "\($0.key) ×\($0.value)" }
-            .joined(separator: ", ")
-    }
-
-    /// Friendly display names for the codec strings ffprobe emits. Falls back
-    /// to the raw value uppercased so an unknown codec is still legible.
-    private static func subtitleCodecLabel(_ codec: String) -> String {
-        switch codec.lowercased() {
-        case "subrip":             return "SRT"
-        case "hdmv_pgs_subtitle":  return "PGS"
-        case "dvd_subtitle":       return "VobSub"
-        case "ass":                return "ASS"
-        case "ssa":                return "SSA"
-        case "mov_text":           return "MOV Text"
-        case "webvtt":             return "WebVTT"
-        case "":                   return "?"
-        default:                   return codec
-        }
-    }
-
-    private static func audioCodecLabel(_ codec: String) -> String {
-        switch codec.lowercased() {
-        case "truehd":             return "TrueHD"
-        case "dts":                return "DTS"
-        case "eac3":               return "E-AC-3"
-        case "ac3":                return "AC-3"
-        case "aac":                return "AAC"
-        case "flac":               return "FLAC"
-        case "mp3":                return "MP3"
-        case "opus":               return "Opus"
-        case "vorbis":             return "Vorbis"
-        case "pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_f32le":
-            return "PCM"
-        case "":                   return "?"
-        default:                   return codec.uppercased()
-        }
-    }
-
-    private static func localizedLanguage(at index: Int, in languages: [String]) -> String {
-        let code = index < languages.count ? languages[index] : "und"
-        return localizedLanguage(code: code)
-    }
-
-    private static func localizedLanguage(code: String) -> String {
-        let normalized = code.lowercased()
-        guard !normalized.isEmpty, normalized != "und" else { return "Unknown" }
-        if let name = Locale(identifier: "en_US").localizedString(forLanguageCode: normalized) {
-            return name.capitalized
-        }
-        return normalized.uppercased()
-    }
-
-    private static func channelLabel(_ count: Int) -> String {
-        switch count {
-        case 0: return ""
-        case 1: return "1.0"
-        case 2: return "2.0"
-        case 6: return "5.1"
-        case 7: return "6.1"
-        case 8: return "7.1"
-        default: return "\(count)ch"
-        }
-    }
+    private var subtitleTracksDetail: String { MediaLabels.subtitleTracksSummary(for: movie) }
 
     private func dateText(_ date: Date) -> String {
         let f = DateFormatter()
@@ -2651,106 +2329,6 @@ private struct Chip: View {
             .background(color.opacity(0.18), in: Capsule())
             .foregroundStyle(color)
             .fixedSize()
-    }
-}
-
-/// One library-table row, possibly representing several on-disk files
-/// (different qualities of the same TMDB id + edition). The
-/// representative is the largest file in the group and drives most of
-/// the row's appearance (title, path, rating, click target); the
-/// aggregated accessors below merge attributes across every file so
-/// the user sees the full quality picture without duplicate rows.
-struct MovieRow: Identifiable {
-    let rank: Int
-    let representative: MovieFile
-    let allFiles: [MovieFile]
-    /// Bonus videos attributed to this movie's TMDB id (unioned
-    /// across editions — extras belong to the *movie*, not a cut).
-    /// Empty for unmatched rows or movies with no recorded extras.
-    /// Sorted by filename for stable ordering in the Play menu.
-    let extras: [ExtraFile]
-
-    var id: String { representative.id }
-    var fileCount: Int { allFiles.count }
-    /// Sum of every file's size in the group, for the size column.
-    /// Multi-quality entries report total disk usage rather than just
-    /// the representative's footprint.
-    var totalSize: Int64 { allFiles.reduce(Int64(0)) { $0 + $1.size } }
-    /// Custom edition (e.g. "Director's Cut") if set. Identical across
-    /// every file in the group because edition is part of the
-    /// grouping key.
-    var customEdition: String? { representative.customEdition }
-
-    /// All distinct classifier buckets present in the group, ordered
-    /// as in `MovieType.allCases` so the row's chip cluster reads
-    /// best-quality-first regardless of which file was the
-    /// representative. "Unknown" is excluded — that bucket means
-    /// "haven't probed yet" and isn't a meaningful chip.
-    var movieTypes: [String] {
-        let present = Set(allFiles.compactMap(\.movieType))
-            .filter { $0 != MovieType.unknown.rawValue }
-        return MovieType.allCases.map(\.rawValue).filter { present.contains($0) }
-    }
-    var anyDolbyVision: Bool { allFiles.contains(where: { $0.hasDolbyVision }) }
-    /// Unique HDR formats present across the group, sorted so chip
-    /// order doesn't reshuffle from one render to the next.
-    var hdrFormats: [String] {
-        Array(Set(allFiles.compactMap(\.hdrFormat))).sorted()
-    }
-    var any10Bit: Bool { allFiles.contains(where: { $0.is10Bit }) }
-
-    /// Unique disc / part numbers present in the group, sorted. A row
-    /// containing only single-file movies returns `[]`; a 2-disc set
-    /// returns `[1, 2]`. Drives the multi-part chip + Play menu.
-    var partNumbers: [Int] {
-        Array(Set(allFiles.compactMap(\.partNumber))).sorted()
-    }
-    /// True iff this row spans multiple discs / parts of the same
-    /// movie. Mixed groups (some files with parts, some without) also
-    /// count — they're still a multi-part presentation.
-    var isMultiPart: Bool { partNumbers.count >= 2 }
-
-    /// Number of distinct quality buckets present in the group (4K
-    /// UHD Remux, 1080p Encode, …). Unprobed rows contribute
-    /// nothing to the count. Drives the right-hand count chip — that
-    /// chip is reserved for multi-quality rows; multi-part-only rows
-    /// already carry the left-hand "N parts" chip and shouldn't get
-    /// counted on the right too.
-    var qualityVariantCount: Int {
-        Set(allFiles.compactMap(\.movieType))
-            .filter { $0 != MovieType.unknown.rawValue }
-            .count
-    }
-
-    /// Best quality bucket present in the group, chosen by
-    /// `MovieType.allCases` order (4K UHD Remux > 1080p Blu-ray Remux
-    /// > 4K Encode > 1080p Encode > 720p Encode > SD). nil when
-    /// nothing in the group has been probed yet.
-    var bestMovieType: String? {
-        let present = Set(allFiles.compactMap(\.movieType))
-            .filter { $0 != MovieType.unknown.rawValue }
-        return MovieType.allCases
-            .map(\.rawValue)
-            .first(where: { present.contains($0) })
-    }
-
-    /// Files at the row's best quality bucket. The "redundant
-    /// lower-quality copies" answer to the question "how big is this
-    /// movie on disk?" — those are sibling versions, not part of the
-    /// canonical answer. Falls back to every file when no probe data
-    /// is available yet, so partial states still show a meaningful
-    /// size.
-    var bestQualityFiles: [MovieFile] {
-        guard let best = bestMovieType else { return allFiles }
-        return allFiles.filter { $0.movieType == best }
-    }
-
-    /// Size shown in the library table + used by the size-descending
-    /// sort. Sum of every part of the row's best quality variant —
-    /// excludes lower-quality redundant copies (and, separately,
-    /// extras, which aren't in `allFiles` to begin with).
-    var bestQualityTotalSize: Int64 {
-        bestQualityFiles.reduce(Int64(0)) { $0 + $1.size }
     }
 }
 

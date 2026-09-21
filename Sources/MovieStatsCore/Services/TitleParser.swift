@@ -18,7 +18,7 @@ import Foundation
 /// alternate titles in parens (`Der Untergang (Downfall) (2004)`), commas
 /// (`Honey, I Shrunk The Kids 1989`), and missing-year cases
 /// (`Demolition.Man.BluRay.1080p…`).
-enum TitleParser {
+public enum TitleParser {
     /// 4-digit release year (1900–2099) flanked on both sides by non-letter,
     /// non-digit characters so `1980s`, `198912`, `Mar1980`, and `EDGE2020`
     /// (release-group + counter glued together) don't false-match. Year is
@@ -54,24 +54,24 @@ enum TitleParser {
         "720p", "1080p", "2160p", "4k", "uhd",
     ]
 
-    struct Parsed: Equatable {
-        let title: String
-        let year: Int?
+    public struct Parsed: Equatable {
+        public let title: String
+        public let year: Int?
         /// Disc / part number when the filename embeds one of
         /// `cd<N>`, `disc<N>`, `disk<N>`, `pt<N>`, `part<N>`, or
         /// `dvd<N>` (case-insensitive, separator-tolerant). nil for
         /// single-file movies, which is the common case. Drives the
         /// multi-part collapse in the library list and the `- pt<N>`
         /// suffix the renamer emits.
-        let partNumber: Int?
+        public let partNumber: Int?
 
-        init(title: String, year: Int?, partNumber: Int? = nil) {
+        public init(title: String, year: Int?, partNumber: Int? = nil) {
             self.title = title
             self.year = year
             self.partNumber = partNumber
         }
 
-        var displayName: String {
+        public var displayName: String {
             if let year { return "\(title) (\(year))" }
             return title
         }
@@ -93,7 +93,7 @@ enum TitleParser {
         Override(prefix: "4k83", title: "4k83 Star Wars Return of the Jedi Original Print Scan", year: 1983),
     ]
 
-    static func parse(filename: String) -> Parsed {
+    public static func parse(filename: String) -> Parsed {
         let base = (filename as NSString).deletingPathExtension
         let lower = base.lowercased()
         for override in overrides where lower.hasPrefix(override.prefix) {

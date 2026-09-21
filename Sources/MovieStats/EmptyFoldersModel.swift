@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// A folder somewhere beneath the scan root whose subtree contains no files

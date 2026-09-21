@@ -1,3 +1,4 @@
+import MovieStatsCore
 import AppKit
 
 /// Hands a video off to IINA when it's installed, falling back to the

@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// Pulls IMDb's bulk ratings dataset (`title.ratings.tsv.gz`) and shapes it

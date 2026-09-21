@@ -14,14 +14,14 @@ import Foundation
 /// Both Plex and Jellyfin parse `{tmdb-N}` and bypass title-based scraping
 /// when it's present, which is why the ID embed is the killer move — it
 /// sidesteps every year-disagreement / fuzzy-title ambiguity.
-enum FilenameSanitizer {
+public enum FilenameSanitizer {
     /// Hard cap on the composed base length. 255-byte filesystem limit,
     /// with headroom for extension + future tags.
-    static let maxBaseLength = 200
+    public static let maxBaseLength = 200
 
     /// Strips / substitutes filesystem-illegal characters in a title without
     /// touching legitimate unicode (diacritics, non-Latin scripts, etc.).
-    static func sanitize(_ raw: String) -> String {
+    public static func sanitize(_ raw: String) -> String {
         var s = raw
         // `:` is super common in movie titles ("Star Wars: A New Hope",
         // "3:10 to Yuma"). Replace with " - " (spaces on BOTH sides) so
@@ -55,7 +55,7 @@ enum FilenameSanitizer {
 
     /// Canonical folder name: `Title (Year) {tmdb-N}`. The `[Remux]` tag
     /// belongs on the *file*, not the folder.
-    static func folderName(title: String, year: Int?, tmdbID: Int) -> String {
+    public static func folderName(title: String, year: Int?, tmdbID: Int) -> String {
         var base = sanitize(title)
         if let year { base += " (\(year))" }
         base += " {tmdb-\(tmdbID)}"
@@ -79,7 +79,7 @@ enum FilenameSanitizer {
     ///   a fuller tag like `"4K Remux"`, `"1080p HDR"`, etc. The slot
     ///   subsumes Remux into the fuller tag so we never emit double-
     ///   brackets like `[4K Remux] [Remux]`.
-    static func fileBasename(
+    public static func fileBasename(
         title: String,
         year: Int?,
         tmdbID: Int,
@@ -124,7 +124,7 @@ enum FilenameSanitizer {
     /// them. Returns `"Unknown"` when the file hasn't been probed —
     /// such rows still get a non-empty tag so the duplicate-conflict
     /// detector flags them properly instead of silently colliding.
-    static func qualityTag(
+    public static func qualityTag(
         width: Int?,
         height: Int?,
         isRemux: Bool,
@@ -156,7 +156,7 @@ enum FilenameSanitizer {
 
     /// True if `raw` contains any character or pattern the sanitizer would
     /// change — used by the rename view to surface "problem" files first.
-    static func hasSpecialCharacters(_ raw: String) -> Bool {
+    public static func hasSpecialCharacters(_ raw: String) -> Bool {
         let trouble: Set<Character> = [":", "/", "\\", "?", "*", "<", ">", "|", "\""]
         if raw.contains(where: trouble.contains) { return true }
         if raw.contains("  ") { return true }
@@ -167,7 +167,7 @@ enum FilenameSanitizer {
     /// Case-insensitive scan for the substring "remux" anywhere in `raw`.
     /// Used so a `Title.2020.UHD.Remux.HEVC.mkv` source carries the Remux
     /// hint through to the canonical filename.
-    static func containsRemux(_ raw: String) -> Bool {
+    public static func containsRemux(_ raw: String) -> Bool {
         raw.range(of: "remux", options: .caseInsensitive) != nil
     }
 }

@@ -25,4 +25,4 @@ if [ -d "$FW/Testing.framework" ]; then
     )
 fi
 
-exec swift test "${ARGS[@]}" "$@"
+exec swift test ${ARGS[@]+"${ARGS[@]}"} "$@"

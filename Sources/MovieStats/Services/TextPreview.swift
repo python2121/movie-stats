@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// Produces a tiny text snippet (the first chunk of a file) for previews,

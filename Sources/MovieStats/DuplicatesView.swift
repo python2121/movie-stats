@@ -1,3 +1,4 @@
+import MovieStatsCore
 import SwiftUI
 
 /// Wires the import wizard's "Mark as Extra" behavior into

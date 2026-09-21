@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// State + transport for the "Ask Claude" panel. Owns the chat transcript,

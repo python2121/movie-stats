@@ -8,14 +8,19 @@ import ImageIO
 //
 // Output: a 1024×1024 PNG at the path given as the first argument.
 // Coordinates use CoreGraphics' default origin (bottom-left, y up).
+//
+// `--ios` renders the full-bleed variant: iOS masks its own corners and
+// rejects alpha, so the same TV is drawn a touch larger over an opaque
+// dark ground instead of floating on transparency.
 
 let S: CGFloat = 1024
 
-guard CommandLine.arguments.count > 1 else {
-    FileHandle.standardError.write(Data("usage: icon-generator <output.png>\n".utf8))
+let arguments = CommandLine.arguments.dropFirst()
+let iosMode = arguments.contains("--ios")
+guard let outputPath = arguments.first(where: { !$0.hasPrefix("--") }) else {
+    FileHandle.standardError.write(Data("usage: icon-generator [--ios] <output.png>\n".utf8))
     exit(2)
 }
-let outputPath = CommandLine.arguments[1]
 
 let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
 guard let ctx = CGContext(
@@ -25,13 +30,37 @@ guard let ctx = CGContext(
     bitsPerComponent: 8,
     bytesPerRow: 0,
     space: colorSpace,
-    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    bitmapInfo: (iosMode ? CGImageAlphaInfo.noneSkipLast : .premultipliedLast).rawValue
 ) else {
     fatalError("Could not create bitmap context")
 }
 
 ctx.setShouldAntialias(true)
 ctx.interpolationQuality = .high
+
+if iosMode {
+    let ground = CGGradient(
+        colorsSpace: colorSpace,
+        colors: [
+            CGColor(srgbRed: 52 / 255, green: 54 / 255, blue: 66 / 255, alpha: 1),
+            CGColor(srgbRed: 16 / 255, green: 17 / 255, blue: 23 / 255, alpha: 1),
+        ] as CFArray,
+        locations: [0, 1]
+    )!
+    ctx.drawLinearGradient(
+        ground,
+        start: CGPoint(x: S / 2, y: S),
+        end: CGPoint(x: S / 2, y: 0),
+        options: []
+    )
+    // Fill more of the square: the shell's 22% corner radius already
+    // tracks the iOS mask, so a slightly larger TV reads as the icon
+    // itself rather than a sticker on a tile.
+    let scale: CGFloat = 1.1
+    ctx.translateBy(x: S / 2, y: S / 2)
+    ctx.scaleBy(x: scale, y: scale)
+    ctx.translateBy(x: -S / 2, y: -S / 2)
+}
 
 // MARK: - Helpers
 

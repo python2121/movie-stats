@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// Backs the "Rename Library" window. Builds the rename plan for every
@@ -644,10 +645,12 @@ final class RenameModel {
         currentIndex = nil
         currentPath = nil
         lastError = nil
+        scope.beginBulkEdit()
         defer {
             isApplying = false
             currentIndex = nil
             currentPath = nil
+            scope.endBulkEdit()
         }
 
         let fm = FileManager.default

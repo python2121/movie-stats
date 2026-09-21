@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import MovieStats
+@testable import MovieStatsCore
 
 @Suite("TMDB preferredReleaseDate")
 struct TMDBReleaseDateTests {

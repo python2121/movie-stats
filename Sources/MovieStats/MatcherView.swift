@@ -1,3 +1,4 @@
+import MovieStatsCore
 import SwiftUI
 
 /// "Match Library to TMDB" window. Lists every unmatched movie on the left,

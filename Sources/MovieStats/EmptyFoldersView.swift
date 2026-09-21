@@ -1,3 +1,4 @@
+import MovieStatsCore
 import SwiftUI
 
 /// A window that lists folders whose subtrees contain no files. Checked

@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// A top-level folder under the scan root that contains more than one video

@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// Background detection for Smart Import. Walks a watch directory and reports

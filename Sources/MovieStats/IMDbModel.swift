@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// Backs the "IMDb Ratings" window. Holds the dataset-refresh state machine

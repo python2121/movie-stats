@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// Discovers sidecar subtitle files during a library scan and attributes

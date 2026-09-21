@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import MovieStats
+@testable import MovieStatsCore
 
 /// In-memory MovieScope for driving RenameModel without an AppModel or the
 /// persistent `movies` table. Path/match mutations patch the snapshot, just

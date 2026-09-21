@@ -1,3 +1,4 @@
+import MovieStatsCore
 import SwiftUI
 
 /// Drop-in for `@State`. The macOS 27 SDK redeclares `@State` as a macro whose

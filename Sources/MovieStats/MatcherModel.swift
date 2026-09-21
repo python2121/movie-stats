@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// Tiny string-similarity helper used by the matcher to recognize

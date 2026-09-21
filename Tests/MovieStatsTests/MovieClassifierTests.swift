@@ -1,5 +1,6 @@
 import Testing
 @testable import MovieStats
+@testable import MovieStatsCore
 
 private let GB: Int64 = 1024 * 1024 * 1024
 

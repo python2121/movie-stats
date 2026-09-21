@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// Builds the CSV the File → Export menu writes. Pure: takes movies in,

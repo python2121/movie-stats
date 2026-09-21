@@ -1,9 +1,9 @@
 import Foundation
 
 /// Recursively finds movie files in a directory, including subfolders.
-enum DirectoryScanner {
+public enum DirectoryScanner {
     /// File extensions we consider to be "movies". Lowercased for comparison.
-    static let movieExtensions: Set<String> = [
+    public static let movieExtensions: Set<String> = [
         "mp4", "mkv", "avi", "mov", "m4v", "wmv",
         "flv", "webm", "mpg", "mpeg", "m2ts", "ts", "vob", "ogv",
     ]
@@ -19,7 +19,7 @@ enum DirectoryScanner {
     /// `Other/foo.mkv` is an extra but a movie literally titled
     /// `The Others (2001) {tmdb-...}` (wrapper basename is the whole
     /// canonical title, not "Other") doesn't false-positive.
-    static let extrasFolderNames: Set<String> = [
+    public static let extrasFolderNames: Set<String> = [
         "behind the scenes",
         "deleted scenes",
         "extras",
@@ -39,15 +39,20 @@ enum DirectoryScanner {
     /// One walk, both halves: the main movies the catalog tracks and the
     /// extras-folder videos the catalog filters out. The rescan pass needs
     /// the second half too — it feeds the `extras` discovery/reconcile.
-    struct WalkResult: Sendable {
-        var mains: [ScannedFile] = []
-        var extras: [ScannedFile] = []
+    public struct WalkResult: Sendable {
+        public var mains: [ScannedFile] = []
+        public var extras: [ScannedFile] = []
+
+        public init(mains: [ScannedFile] = [], extras: [ScannedFile] = []) {
+            self.mains = mains
+            self.extras = extras
+        }
     }
 
     /// `onFound` fires synchronously on the walking thread with the running
     /// count of main movies (extras already excluded, so the number matches
     /// `mains.count`) — drives the strip's live counter.
-    static func scanPartitioned(
+    public static func scanPartitioned(
         directory url: URL,
         onFound: ((Int) -> Void)? = nil
     ) -> WalkResult {
@@ -70,7 +75,7 @@ enum DirectoryScanner {
         return result
     }
 
-    static func scan(
+    public static func scan(
         directory url: URL,
         onFound: ((Int) -> Void)? = nil
     ) -> [ScannedFile] {
@@ -83,7 +88,7 @@ enum DirectoryScanner {
     /// a row renamed mid-walk (file exists AND still qualifies → spare)
     /// from one the scan filters by design, like a legacy row under an
     /// `Extras/` dir (file exists but no longer qualifies → sweep).
-    static func wouldCatalog(path: String, rootPrefix: String) -> Bool {
+    public static func wouldCatalog(path: String, rootPrefix: String) -> Bool {
         movieExtensions.contains((path as NSString).pathExtension.lowercased())
             && isMainMovie(path, rootPrefix: rootPrefix)
     }
@@ -93,7 +98,7 @@ enum DirectoryScanner {
     /// The extras-reconcile sweep uses this the way `replaceAll` uses
     /// `wouldCatalog` — to spare a row the walk missed only because the
     /// file moved into place mid-walk.
-    static func wouldTrackAsExtra(path: String, rootPrefix: String) -> Bool {
+    public static func wouldTrackAsExtra(path: String, rootPrefix: String) -> Bool {
         movieExtensions.contains((path as NSString).pathExtension.lowercased())
             && path.hasPrefix(rootPrefix)
             && !isMainMovie(path, rootPrefix: rootPrefix)

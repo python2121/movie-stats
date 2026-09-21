@@ -40,9 +40,14 @@ original framing of "show stats about my movies":
   preview. Reuses the manual-import machinery underneath. See §6.19.
 - **Ask Claude** chat panel — runs the local `claude` CLI to query the
   SQLite database in natural language.
+- **iPhone companion** (`MovieStatsPhone/`) — a read-only viewer for the
+  same library. The Mac publishes a trimmed snapshot of the database to
+  iCloud Drive; the phone copies it locally, browses/searches it, and hands
+  files to VLC or Infuse over SMB. See §6.20.
 
 It's built for one person to compile and run on their own Mac. Not sandboxed,
-not distributed, ad-hoc signed.
+not distributed, ad-hoc signed. The phone app is signed with the user's own
+team in Xcode and installed directly (7-day personal-team profiles for now).
 
 ---
 
@@ -52,7 +57,14 @@ not distributed, ad-hoc signed.
 swift run                # dev — straight from SwiftPM, no bundling
 ./build-app.sh           # release — produces ./MovieStats.app (ad-hoc signed)
 open MovieStats.app
-./make-icon.sh           # regenerates Resources/AppIcon.{png,icns}
+./make-icon.sh           # regenerates Resources/AppIcon.{png,icns} + the iOS icon
+./run-tests.sh           # the Swift Testing suite (§12)
+
+# iPhone app — needs full Xcode (iOS SDK); builds against the package in ..
+cd MovieStatsPhone
+xcodebuild -scheme MovieStatsPhone -destination 'generic/platform=iOS Simulator' \
+  CODE_SIGNING_ALLOWED=NO build
+open MovieStatsPhone.xcodeproj   # pick your team under Signing to run on a device
 ```
 
 Requirements: macOS 14+, Swift 6 toolchain (Command Line Tools is enough — no
@@ -100,6 +112,31 @@ the various `iconutil`-required formats, and packs them into `AppIcon.icns`.
 ---
 
 ## 3. Architecture at a glance
+
+Two SwiftPM targets plus one Xcode project, all in this repo:
+
+- **`MovieStatsCore`** (`Sources/MovieStatsCore/`, a library) — everything
+  platform-neutral: the models (`MovieFile`, `ExtraFile`, `SubtitleFile`,
+  `MediaInfo`, `MovieRow`), the SQLite store, the classifier / title parser /
+  subtitle classifier / filename sanitizer, the two filesystem scanners the
+  store depends on, `TMDBService`, `PosterCache` (URL/Data only, no images),
+  `MediaLabels` (display strings for probed values), and the snapshot
+  contract (`LibrarySnapshot`, `MovieStore+Snapshot`). Foundation + SQLite3
+  only — **no AppKit, no SwiftUI, no `Process`**. Its API is `public`. Model
+  structs carry an explicit `public init`; `MovieFile`'s is a narrow one
+  declared in an extension so the synthesized memberwise init survives for
+  `@testable` tests (an in-body init with the memberwise signature would
+  just redeclare it — the others are in-body for that reason).
+  `MovieStore.init(url:readOnly:)` opens read-only for the phone: no WAL
+  switch, no schema creation, no migration, writes fail fast.
+- **`MovieStats`** (`Sources/MovieStats/`, the Mac executable) — every
+  window, model, and Mac-only service (ffprobe, rename, import, cleanup,
+  Smart Import, IMDb download, Claude runner, the snapshot publisher).
+- **`MovieStatsPhone/`** — the iPhone app, an Xcode project that consumes
+  the `MovieStatsCore` product from `..` as a local package. §6.20.
+
+If a type is needed by the phone, it lives in core. If it touches AppKit or
+spawns a process, it can't.
 
 ```
 SwiftUI Views ─→ @Observable @MainActor models ─→ Services ─→ SQLite / disk / network
@@ -149,6 +186,16 @@ Each tool window has its own `*Model.swift` + `*View.swift` pair:
 | Insights                     | — (reads AppModel)     | `InsightsView`        |
 | Settings (⌘,)                | — (UserDefaults)       | `SettingsView`        |
 | Ask Claude (panel, not window) | `ChatModel`          | `ChatPanel`           |
+
+Phone app (`MovieStatsPhone/MovieStatsPhone/`):
+
+| Screen              | Model              | View                |
+|---------------------|--------------------|---------------------|
+| Library list        | `LibraryModel`     | `LibraryListView`   |
+| Movie detail        | `LibraryModel` + `PlaybackSettings` | `MovieDetailView` |
+| Poster wall         | `LibraryModel`     | `PosterWallView`    |
+| Insights            | `LibraryModel`     | `InsightsView`      |
+| Settings / setup    | `LibraryModel` + `PlaybackSettings` | `SettingsView`, `WelcomeView` |
 
 Window registration lives in `MovieStatsApp.swift`; toolbar buttons that
 open them live in `ContentView.swift`'s `toolbarContent` (a customizable
@@ -774,6 +821,102 @@ Added June 2026, cribbing from Plex / Radarr / tinyMediaManager:
   Collections, Insights) get none. The default Help menu is removed
   (no help book ships).
 
+### 6.20 The iPhone companion + the library snapshot
+
+Added September 2026. The phone can't run the scan (no `Process`, so no
+ffprobe; AVFoundation can't read MKV headers) and shouldn't crawl the SMB
+share, so it's a **viewer of a snapshot the Mac publishes**. Three pieces:
+
+- **The snapshot** (`LibrarySnapshot` in core) is a folder in the user's
+  plain iCloud Drive — `~/Library/Mobile Documents/com~apple~CloudDocs/
+  MovieStats/` — holding `library.sqlite` and `manifest.json`. Deliberately
+  *not* an iCloud container: that would need an entitlement, which would
+  force the ad-hoc-signed Mac build to be Xcode-signed. The phone reaches
+  the same folder through the document picker + a security-scoped bookmark.
+  `MovieStore.exportSnapshot(to:)` is `VACUUM INTO` (consistent copy of a
+  WAL db, schema + indexes intact); `MovieStore.trimSnapshot(at:publishedAt:)`
+  then deletes every `imdb_ratings` row the library's `tmdb_movies` don't
+  reference, **stamps the database** with the manifest's `publishedAt`
+  (whole seconds, in a one-row `snapshot_meta` table) so the phone can
+  pair the two files, switches to rollback-journal mode, and re-vacuums.
+  The live db is ~85 MB, 98% of which is the IMDb bulk table; the
+  snapshot is ~2 MB.
+  Posters are **not** shipped — the phone builds TMDB CDN URLs from
+  `poster_path` (no API key needed) and lets `URLCache` hold them.
+- **The publisher** (`LibrarySnapshotPublisher`, Mac) runs at the end of
+  every scan/reprobe pass (queue tail only) and, debounced 5 s, after
+  watch/rating/match/rename writes through `AppModel`; also on demand from
+  Library → Publish Snapshot for iPhone and Settings → iPhone. The manifest carries the library
+  volume's `volumeURLForRemounting` (`smb://andrew@nas/Media`) and mount
+  point so the phone can prefill playback. A publish requested while one
+  is in flight is folded into one follow-up, never dropped; `beginBulkEdit`
+  / `endBulkEdit` on `MovieScope` bracket a rename apply so the per-row
+  writes don't publish a half-renamed library. `install` never creates
+  iCloud Drive's root folder — with iCloud Drive off, publishing fails
+  with a clear error instead of fabricating a local look-alike. The
+  manifest's `movieCount` is read back from the shipped artifact, not from
+  `AppModel.movies`, because the phone verifies the copy against it.
+  **Tests never publish to the real iCloud Drive:** the designated
+  `AppModel.init(store:snapshotPublisher:)` defaults the publisher to nil
+  (only the convenience `init()` creates a real one), and the publisher's
+  own tests inject a `TempDir` destination. The import wizard's background
+  sync writes matches straight to the store and calls
+  `scheduleSnapshotPublish()` itself; the remaining direct store writes
+  that bypass `AppModel` (Reports' delete, the IMDb reload) aren't hooked —
+  the next pass or a manual publish covers them. **Nothing runs on the
+  main actor:** the export opens a second, read-only connection to the
+  live database inside the detached task (`VACUUM INTO` on a WAL db is a
+  consistent read; ~1 s on the real library, which would beachball the
+  window). **First-run gotcha:** macOS gates `~/Library/Mobile Documents`
+  behind the Files and Folders privacy prompt, and for an ad-hoc-signed
+  app the grant is keyed by code hash, so a rebuild re-prompts. A declined
+  prompt shows up as a permission error in Settings → iPhone with the
+  fix spelled out; check "Last published" there after the first scan.
+- **The phone app** copies the snapshot into its own container before
+  opening it (`SnapshotSync.pull` → `library.incoming.sqlite` → verify →
+  `promoteIncoming` after the old store is explicitly closed), so SQLite
+  never opens an iCloud-managed file and a stale `-wal` can't shadow a new
+  copy. **Verification matters:** iCloud delivers the 300-byte manifest
+  and the 2 MB database independently, so the phone opens the copy
+  read-only and compares its `snapshot_meta` stamp with
+  `manifest.publishedAt` before trusting it (mismatch → "still syncing",
+  nothing replaced, manifest not remembered). A row-count check alone
+  can't do this — the most common publishes (watched toggle, rating,
+  match) change no row count. An unstamped database (bare copy in
+  Documents) falls back to the count. The manifest is only persisted once its database is the one
+  on disk. The blocking file coordination runs on a GCD queue with a 90 s
+  cancel deadline, not on the cooperative pool. Refresh on launch, on
+  foreground, and pull-to-refresh (a pull during an in-flight refresh
+  awaits it); unchanged `publishedAt` skips the copy. A second source, `library.sqlite` dropped
+  into the app's Documents (file sharing is on), exists for one-off copies
+  and for the simulator. Playback: `PlaybackSettings` rewrites a library
+  path under the mount point into `smb://user:pass@host/share/…` and opens
+  `vlc-x-callback://x-callback-url/stream?url=…` (or Infuse's
+  `infuse://x-callback-url/play`). The stream URL is percent-encoded a
+  second time with a strict allowed set because both players decode the
+  `url` parameter exactly once and a `&` in a title would otherwise split
+  the query. `x-success=moviestatsphone://` (scheme in Info.plist) lets
+  the player bounce back. IPv6 hosts are bracketed; a share name is
+  required (the full remote path, e.g. `Media/movies`, when the share is
+  mounted at a subfolder). Password lives in the Keychain; everything else
+  in UserDefaults. The password does travel inside the `smb://` URL handed
+  to the player — that's the only way VLC/Infuse take credentials — and
+  VLC keeps stream URLs in its history. Over Tailscale the host is just the tailnet name. The
+  phone never writes watch state or ratings — one-way sync, by design.
+- **Build notes.** The `.xcodeproj` is hand-written with a synchronized
+  root folder (objectVersion 77) so adding a file needs no project edit;
+  `Info.plist` is excluded from the target's resources via an exception
+  set because the generated plist is merged with it. `DEVELOPMENT_TEAM`
+  is blank — pick the team in Xcode's Signing tab. iPhone only
+  (`TARGETED_DEVICE_FAMILY = 1`) — nothing is laid out for iPad. The phone app uses plain
+  `@State` (it always builds with full Xcode); `@ViewState` (§2) is only
+  for the SwiftPM Mac target. Debug builds honor a `-debugScreen
+  <library|posters|insights|settings|detail>` launch argument for
+  screenshotting via `simctl`. `.gitignore` ignores `*.xcodeproj` globally
+  but un-ignores this one. Opening the project resolves the whole package
+  graph, so the first open needs network for `swift-cmark` even though the
+  phone never links it.
+
 ### 6.19 Smart Import (automated import against a watch directory)
 
 Added June 2026. Automates the §6.7 import wizard against a persistent
@@ -972,6 +1115,29 @@ Key decisions (match the user's spec + the clarifying answers):
 ## 10. File layout
 
 ```
+Sources/MovieStatsCore/          platform-neutral library (§3) — no AppKit/SwiftUI
+  Models/
+    MovieFile.swift            in-memory shape of a movie row
+    ExtraFile.swift            in-memory shape of an extras row
+    SubtitleFile.swift         in-memory shape of a subtitle_files row
+    MediaInfo.swift            what ffprobe extracts (the store's input type)
+    MovieRow.swift             grouped list row + MovieSortMode + the build()
+  Store/
+    MovieStore.swift           SQLite — schema, migrations, all CRUD
+    MovieStore+Snapshot.swift  exportSnapshot (VACUUM INTO) + trimSnapshot
+  Snapshot/
+    LibrarySnapshot.swift      folder contract + SnapshotManifest (§6.20)
+  Services/
+    FileScanner.swift          recursive walk, used by scanners
+    DirectoryScanner.swift     movie-extension scan (the store calls wouldCatalog)
+    MovieClassifier.swift      width/height/codec/size → MovieType bucket
+    TMDBService.swift          search/details/release_dates HTTP + image URLs
+    PosterCache.swift          on-disk JPG cache (URL/Data; NSImage ext is Mac-side)
+    TitleParser.swift          filename → (title, year) best-effort
+    SubtitleClassifier.swift   subtitle parsing + composing (see §6.3)
+    FilenameSanitizer.swift    sanitize Title (Year) {tmdb-N} for disk
+    MediaLabels.swift          codec/language/channel/resolution display strings
+
 Sources/MovieStats/
   MovieStatsApp.swift          @main App scene; every window + Library menu
   ViewState.swift              `@State` drop-in that builds under CLT (§2)
@@ -979,23 +1145,13 @@ Sources/MovieStats/
   ContentView.swift            main window: toolbar + stats + ranked list
   AppModel.swift               owns store, scans, probes — conforms to MovieScope
   MovieScope.swift             the protocol; AppModel + ImportSession conform
-  Models/
-    MovieFile.swift            in-memory shape of a movie row
-    SubtitleFile.swift         in-memory shape of a subtitle_files row
   Services/
-    FileScanner.swift          recursive walk, used by scanners
-    DirectoryScanner.swift     movie-extension scan
-    MovieStore.swift           SQLite — schema, migrations, all CRUD
-    MediaProbe.swift           ffprobe subprocess + parsing
-    MovieClassifier.swift      width/height/codec/size → MovieType bucket
-    TMDBService.swift          search/details/release_dates HTTP
-    PosterCache.swift          on-disk JPG cache for matched posters
-    TitleParser.swift          filename → (title, year) best-effort
-    SubtitleClassifier.swift   subtitle parsing + composing (see §6.3)
+    MediaProbe.swift           ffprobe subprocess + parsing → MediaInfo
+    PosterCache+AppKit.swift   loadPoster(forTMDBID:) → NSImage
+    LibrarySnapshotPublisher.swift  iCloud Drive snapshot writer (§6.20)
     SubtitleScanner.swift      sidecar subtitle discovery + movie attribution
     ExtrasScanner.swift        rescan-time extras discovery + attribution
     ExternalPlayer.swift       play in IINA (falls back to default player)
-    FilenameSanitizer.swift    sanitize Title (Year) {tmdb-N} for disk
     Thumbnailer.swift          ImageIO downsampling for cleanup previews
     TextPreview.swift          short text snippet for cleanup previews
     IMDbDatasetService.swift   download + decompress + parse ratings TSV
@@ -1032,8 +1188,28 @@ Sources/MovieStats/
   ResizeHandle.swift           chat panel resize handle
   DismissOnOutsideClick.swift  utility view modifier
 
+MovieStatsPhone/                 the iPhone app (§6.20)
+  MovieStatsPhone.xcodeproj/     hand-written; synchronized folder + shared scheme
+  MovieStatsPhone/
+    Info.plist                   only the keys build settings can't express
+    Assets.xcassets/             AppIcon (rendered by make-icon.sh --ios) + AccentColor
+    App/
+      MovieStatsPhoneApp.swift   @main; URLCache sizing; refresh on foreground
+      LibraryModel.swift         local copy of the snapshot + reads
+      SnapshotSync.swift         bookmark, coordinated pull, promote
+      PlaybackSettings.swift     path → smb:// → VLC/Infuse x-callback
+      Keychain.swift             the SMB password
+    Views/
+      RootView.swift             tabs + WelcomeView (first-run folder pick)
+      LibraryListView.swift      searchable list + MovieRowView
+      MovieDetailView.swift      header, Play, ratings, per-file tech, extras, subs
+      PosterWallView.swift       adaptive poster grid
+      InsightsView.swift         the Mac Insights charts, stacked
+      SettingsView.swift         snapshot source + playback fields
+      Components.swift           Chip, TMDBImage, StatTile, TypeStyle, Format
+
 Tools/
-  icon-generator/main.swift    Core Graphics app icon generator
+  icon-generator/main.swift    Core Graphics app icon generator (--ios = full-bleed)
   fetch-ffprobe.sh             one-time universal ffprobe build downloader
 
 Vendor/
@@ -1049,6 +1225,8 @@ Resources/
 Tests/MovieStatsTests/         Swift Testing suite (see §12)
   TestSupport.swift            TempDir helper (.build-rooted scratch)
   *Tests.swift                 one suite per unit + integration suites
+  SnapshotTests.swift          export/trim, manifest, publisher install
+  MovieRowTests.swift          the grouped-row builder
 
 build-app.sh                   builds and bundles MovieStats.app
 run-tests.sh                   runs the suite (wires up Swift Testing under CLT)
@@ -1089,8 +1267,10 @@ Run with **`./run-tests.sh`** (forwards extra args, e.g.
 ### Framework + toolchain wiring (the non-obvious part)
 
 Tests use **Swift Testing** (`import Testing`, `@Test`, `#expect`,
-`#require`), not XCTest. The user's machine has **Command Line Tools only,
-no full Xcode**, and:
+`#require`), not XCTest. Test files import both `@testable import
+MovieStats` and `@testable import MovieStatsCore`. The script works with
+either a full Xcode or Command Line Tools selected (full Xcode has been
+installed since September 2026 for the phone app). Under CLT only:
 
 - **XCTest.framework for macOS isn't in CLT at all** — XCTest is a
   non-starter here.
@@ -1123,6 +1303,10 @@ no full Xcode**, and:
 - `TitleSimilarity` (in `MatcherModel.swift`) was made module-internal
   (was `private`) so the suite can exercise the &/and folding + 0.80
   fuzzy threshold directly. Still file-scoped otherwise.
+- The phone app has no test target of its own: its logic-bearing pieces
+  (row grouping, labels, snapshot export/trim, manifest) live in core and
+  are covered there. `PlaybackSettings` URL building is the one exception
+  — keep it small.
 
 ### Layout + what's covered
 

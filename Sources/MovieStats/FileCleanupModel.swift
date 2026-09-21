@@ -1,3 +1,4 @@
+import MovieStatsCore
 import Foundation
 
 /// Backs a cleanup window: scans the directory for files of one category,

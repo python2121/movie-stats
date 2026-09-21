@@ -1,3 +1,4 @@
+import MovieStatsCore
 import SwiftUI
 
 /// "IMDb Ratings" window. Single workflow: hit Refresh, watch the status

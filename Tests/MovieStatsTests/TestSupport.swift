@@ -1,4 +1,5 @@
 import Foundation
+@testable import MovieStatsCore
 
 /// A throwaway directory under the system temp location. Create files into
 /// it, then call `cleanup()` (or rely on it being unique per test) so tests
