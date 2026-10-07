@@ -1,44 +1,50 @@
 #!/usr/bin/env bash
-# Generates the app icon: renders a 1024px master PNG with the CoreGraphics
-# icon generator, then builds Resources/AppIcon.icns (all required sizes).
-# Re-run this whenever the icon design changes. Needs only Command Line Tools.
+# Regenerates the app icon for both apps. Re-run whenever the design changes.
+#
+#   Tools/icon-generator  →  Resources/AppIcon.icon        (Icon Composer bundle)
+#   actool                →  Resources/Assets.car          (layered icon, macOS 26+)
+#                            Resources/AppIcon.icns        (flattened, macOS 14–15 + Finder tools)
+#                            Resources/AppIcon.png         (1024 px preview)
+#   copy                  →  MovieStatsPhone/…/AppIcon.icon (Xcode compiles it for iOS itself)
+#
+# Needs full Xcode selected: `actool` isn't part of the Command Line Tools.
+# build-app.sh only copies the committed outputs, so it still works under CLT.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
-MASTER="Resources/AppIcon.png"
-ICONSET="$(mktemp -d)/AppIcon.iconset"
-ICNS="Resources/AppIcon.icns"
+ICON="Resources/AppIcon.icon"
+PHONE_ICON="MovieStatsPhone/MovieStatsPhone/AppIcon.icon"
+WORK="$(mktemp -d)"
+trap 'rm -rf "${WORK}"' EXIT
 
-mkdir -p Resources "${ICONSET}"
-
-echo "==> rendering master PNG"
-swiftc -O Tools/icon-generator/main.swift -o /tmp/movie-stats-icon-generator
-/tmp/movie-stats-icon-generator "${MASTER}"
-
-echo "==> generating iconset sizes"
-gen() { sips -z "$1" "$1" "${MASTER}" --out "${ICONSET}/$2" >/dev/null; }
-gen 16   icon_16x16.png
-gen 32   icon_16x16@2x.png
-gen 32   icon_32x32.png
-gen 64   icon_32x32@2x.png
-gen 128  icon_128x128.png
-gen 256  icon_128x128@2x.png
-gen 256  icon_256x256.png
-gen 512  icon_256x256@2x.png
-gen 512  icon_512x512.png
-gen 1024 icon_512x512@2x.png
-
-echo "==> building ${ICNS}"
-iconutil --convert icns "${ICONSET}" --output "${ICNS}"
-rm -rf "$(dirname "${ICONSET}")"
-
-# iPhone app icon: full-bleed, opaque, single 1024px image (Xcode derives the
-# rest). Lives in the phone project's asset catalog.
-IOS_ICON="MovieStatsPhone/MovieStatsPhone/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
-if [[ -d "$(dirname "${IOS_ICON}")" ]]; then
-  echo "==> rendering iOS icon"
-  /tmp/movie-stats-icon-generator --ios "${IOS_ICON}"
+if ! xcrun -f actool >/dev/null 2>&1; then
+  echo "error: actool not found — select full Xcode first: sudo xcode-select -s /Applications/Xcode.app" >&2
+  exit 1
 fi
 
-echo "==> done: ${ICNS}"
+echo "==> rendering ${ICON}"
+swiftc -O Tools/icon-generator/main.swift -o "${WORK}/icon-generator"
+"${WORK}/icon-generator" "${ICON}"
+
+echo "==> compiling for macOS"
+mkdir -p "${WORK}/mac"
+xcrun actool "${ICON}" --compile "${WORK}/mac" \
+  --platform macosx --minimum-deployment-target 14.0 \
+  --app-icon AppIcon --standalone-icon-behavior all \
+  --output-partial-info-plist "${WORK}/mac/partial.plist" \
+  --errors --warnings --output-format human-readable-text
+cp "${WORK}/mac/Assets.car" Resources/Assets.car
+cp "${WORK}/mac/AppIcon.icns" Resources/AppIcon.icns
+
+echo "==> extracting preview PNG"
+iconutil --convert iconset Resources/AppIcon.icns --output "${WORK}/preview.iconset"
+cp "${WORK}/preview.iconset/icon_512x512@2x.png" Resources/AppIcon.png
+
+if [[ -d "$(dirname "${PHONE_ICON}")" ]]; then
+  echo "==> copying bundle into the iPhone project"
+  rm -rf "${PHONE_ICON}"
+  cp -R "${ICON}" "${PHONE_ICON}"
+fi
+
+echo "==> done"

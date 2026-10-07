@@ -23,8 +23,9 @@ xcuserdata/
 
 # Vendored / downloaded binaries — Resources/ffprobe is fetched on demand by
 # ./Tools/fetch-ffprobe.sh and bundled into the .app at build time, never
-# committed. AppIcon.icns / AppIcon.png are checked in (regenerable via
-# ./make-icon.sh but kept for clean clones).
+# committed. The icon outputs (AppIcon.icon, Assets.car, AppIcon.icns,
+# AppIcon.png) are checked in: regenerable via ./make-icon.sh, which needs
+# full Xcode, but kept so a clean clone builds under the Command Line Tools.
 /Resources/ffprobe
 
 # Per-machine tooling state

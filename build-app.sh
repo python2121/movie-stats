@@ -35,11 +35,13 @@ mkdir -p "${APP_DIR}/Contents/MacOS"
 mkdir -p "${APP_DIR}/Contents/Resources"
 cp "${BIN_PATH}" "${APP_DIR}/Contents/MacOS/${APP_NAME}"
 
-# App icon. Generate it first with ./make-icon.sh if it's missing.
-if [[ -f Resources/AppIcon.icns ]]; then
+# App icon, as compiled by ./make-icon.sh: Assets.car carries the layered
+# Liquid Glass icon (macOS 26+), AppIcon.icns the flattened fallback.
+if [[ -f Resources/Assets.car && -f Resources/AppIcon.icns ]]; then
+  cp Resources/Assets.car "${APP_DIR}/Contents/Resources/Assets.car"
   cp Resources/AppIcon.icns "${APP_DIR}/Contents/Resources/AppIcon.icns"
 else
-  echo "WARNING: Resources/AppIcon.icns not found — run ./make-icon.sh" >&2
+  echo "WARNING: Resources/Assets.car or AppIcon.icns not found — run ./make-icon.sh" >&2
 fi
 
 # Bundled ffprobe — used to read codec/resolution/HDR/track info per movie.
@@ -74,6 +76,8 @@ cat >"${APP_DIR}/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
+  <key>CFBundleIconName</key>
   <string>AppIcon</string>
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.video</string>
