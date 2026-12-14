@@ -6,22 +6,48 @@ SQLite database, and serves a phone-first web app you reach over Tailscale.
 It never writes to the library — the mount is read-only. See `PLAN.md` for
 the design and the API contract.
 
-## Deploy
+## Deploy (Synology)
 
-Docker builds the image straight from GitHub, so the NAS only needs two files.
+Docker builds the image straight from GitHub, so the NAS only needs two files:
+`compose.yaml` and `.env`. Keep them in a folder on the data volume — the
+`docker` shared folder is the DSM convention and is what Container Manager
+expects. Synology has no conventional home directory, so every path below is
+absolute.
+
 **Until the `feat/server` branch is merged, the server only exists on that
 branch**: fetch the files from it and keep `GIT_REF=feat/server` in `.env`
 (the example already says so). After the merge, switch both to `main`.
 
+Over SSH, as a user in the `administrators` group:
+
 ```sh
 REF=feat/server               # main once merged
-mkdir -p ~/moviestats && cd ~/moviestats
+DIR=/volume1/docker/moviestats
+sudo mkdir -p $DIR && sudo chown $(id -u):$(id -g) $DIR && cd $DIR
 curl -fsSLO https://raw.githubusercontent.com/python2121/movie-stats/$REF/server/deploy/compose.yaml
 curl -fsSL -o .env https://raw.githubusercontent.com/python2121/movie-stats/$REF/server/deploy/.env.example
-vi .env                       # TMDB_API_KEY, LIBRARY_PATH, PUID/PGID at minimum
-docker compose up -d --build
-docker compose logs -f        # first scan: walk, TMDB lookups, then ffprobe
+vi .env                       # TMDB_API_KEY, LIBRARY_PATH, PUID/PGID — see below
+sudo docker compose up -d --build
+sudo docker compose logs -f   # first scan: walk, TMDB lookups, then ffprobe
 ```
+
+Filling in `.env` on Synology:
+
+- `LIBRARY_PATH` is the library's path **on the NAS**, not the Mac's mount.
+  Shared folders live under `/volume<N>/<share>`; the Mac mounts the share
+  `Media` and the movies sit in `movies` inside it, so on a single-volume
+  unit that is `/volume1/Media/movies`. Confirm with `ls /volume1/Media/movies`
+  (or `/volume2/...` if the share lives on a second volume — Control Panel →
+  Shared Folder shows which).
+- `PUID` / `PGID`: run `id <your user>` over SSH. DSM's first user is usually
+  `1026:100`, not `1000:1000`. The user needs read access to the `Media` share.
+- `TMDB_API_KEY`: the same key the Mac app has in Settings.
+
+The folder you chose is also what Container Manager's **Project** feature
+takes (Project → Create → set the path to `/volume1/docker/moviestats`; it
+reads `compose.yaml` and `.env` from there), if you'd rather manage it from
+the DSM UI than SSH. Either way, `.env` is the only place the TMDB key is
+stored; it is never committed (`.env` is gitignored).
 
 Open `http://<nas>:8080`. The first scan probes every file with ffprobe
 (`PROBE_CONCURRENCY` at a time) and can take a while on a large library; the
@@ -70,7 +96,7 @@ All set in `.env` (see `deploy/.env.example`):
 | `TMDB_API_KEY`      | required  | TMDB v3 key or v4 read-access token. Without it only `{tmdb-N}`-tagged files are matched, and nothing gets metadata. |
 | `LIBRARY_PATH`      | required  | Host path of the library, mounted read-only at `/library`. |
 | `PORT`              | `8080`    | Host port. |
-| `PUID` / `PGID`     | `1000`    | User/group the container runs as. |
+| `PUID` / `PGID`     | `1000`    | User/group the container runs as; `id <user>` on the NAS (Synology: usually `1026:100`). |
 | `SCAN_INTERVAL`     | `1h`      | Rescan period (≥ 1m). "Rescan now" in Settings triggers one immediately. |
 | `PROBE_CONCURRENCY` | `2`       | Parallel ffprobe processes. |
 | `IMDB_REFRESH`      | `168h`    | IMDb ratings refresh period (≥ 1h). |

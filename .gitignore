@@ -39,3 +39,6 @@ xcuserdata/
 # Misc transient
 *.log
 *.tmp
+
+# Deploy secrets (server/deploy/.env holds the TMDB key on the NAS)
+.env
