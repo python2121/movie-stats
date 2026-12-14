@@ -1,0 +1,123 @@
+// Tiny DOM helpers shared by the views. Everything is built with
+// createElement/textContent so no server string is ever parsed as HTML.
+
+export function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'dataset') Object.assign(el.dataset, v);
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+  }
+  append(el, children);
+  return el;
+}
+
+function append(el, children) {
+  for (const c of children) {
+    if (c == null || c === false) continue;
+    if (Array.isArray(c)) append(el, c);
+    else el.append(c instanceof Node ? c : String(c));
+  }
+}
+
+export const TYPES = ['4K UHD Remux', '1080p Blu-ray Remux', '4K Encode', '1080p Encode', '720p Encode', 'SD'];
+
+const TYPE_COLOR = {
+  '4K UHD Remux': 'orange', '1080p Blu-ray Remux': 'blue', '4K Encode': 'red',
+  '1080p Encode': 'teal', '720p Encode': 'green', SD: 'brown',
+};
+const TYPE_SHORT = {
+  '4K UHD Remux': '4K Remux', '1080p Blu-ray Remux': '1080p Remux', '4K Encode': '4K',
+  '1080p Encode': '1080p', '720p Encode': '720p',
+};
+export const typeColor = t => TYPE_COLOR[t] ?? 'gray';
+export const shortType = t => TYPE_SHORT[t] ?? t;
+export const isRealType = t => !!t && t !== 'Unknown';
+
+export const chip = (text, color = 'gray', solid = false) =>
+  h('span', { class: `chip c-${color}${solid ? ' solid' : ''}`, text });
+
+export const typeChip = (type, short = false) => chip(short ? shortType(type) : type, typeColor(type), true);
+
+export const imageURL = (path, size) => (path ? `https://image.tmdb.org/t/p/${size}${path}` : null);
+
+// Placeholder box with a lazily loaded TMDB image on top; a failed load
+// just leaves the placeholder (see the capture-phase error handler in app.js).
+export function poster(path, size, cls = '', { bare = false } = {}) {
+  const box = h('div', { class: `ph ${cls}${bare ? ' bare' : ''}`, 'aria-hidden': 'true' });
+  const url = imageURL(path, size);
+  if (url) box.append(h('img', { src: url, alt: '', loading: 'lazy', decoding: 'async', onload: e => e.target.classList.add('loaded') }));
+  return box;
+}
+
+export function ratingBadge(r) {
+  return r == null ? null : h('span', { class: 'rating', text: Number(r).toFixed(1), 'aria-label': `IMDb ${Number(r).toFixed(1)}` });
+}
+
+export const watchedBadge = () => h('span', { class: 'watched-badge', role: 'img', 'aria-label': 'Watched' });
+
+// Quality first and solid; then only flags that add information. DV alone
+// when both are present (DV implies an HDR base layer on practically every disc).
+export function summaryChips(m, { short = true } = {}) {
+  const out = [];
+  if (isRealType(m.bestType)) out.push(typeChip(m.bestType, short));
+  if (m.qualityVariantCount > 1) out.push(chip(`+${m.qualityVariantCount - 1}`));
+  if (m.dolbyVision) out.push(chip('DV', 'purple'));
+  else for (const f of m.hdrFormats ?? []) out.push(chip(f, 'orange'));
+  if (m.edition) out.push(chip(m.edition, 'indigo'));
+  if (m.isMultiPart) out.push(chip(m.partCount > 1 ? `${m.partCount} parts` : 'Multi-part', 'pink'));
+  return out;
+}
+
+export function cell(label, value, { stack = false, cls = '' } = {}) {
+  if (value == null || value === '') return null;
+  return h('div', { class: `cell${stack ? ' stack' : ''} ${cls}` }, h('span', { class: 'label', text: label }),
+    value instanceof Node ? value : h('span', { class: 'value', text: String(value) }));
+}
+
+export function group(title, rows, foot) {
+  const items = rows.flat().filter(Boolean);
+  if (!items.length) return null;
+  return [
+    title ? h('h2', { class: 'group-title', text: title }) : null,
+    h('div', { class: 'group' }, items),
+    foot ? h('p', { class: 'group-foot', text: foot }) : null,
+  ];
+}
+
+export function emptyState(title, message, action) {
+  return h('div', { class: 'empty' }, h('h2', { text: title }), message ? h('p', { text: message }) : null, action);
+}
+
+export const loading = () => h('div', { class: 'empty' }, h('div', { class: 'spinner', role: 'progressbar', 'aria-label': 'Loading' }));
+
+// Appends items a slice per animation frame so a few thousand rows never
+// block the first paint. Resolves when done; a newer call on the same
+// container cancels the older one.
+const jobs = new WeakMap();
+export function renderChunks(container, items, make, chunk = 150) {
+  const token = {};
+  jobs.set(container, token);
+  return new Promise(resolve => {
+    let i = 0;
+    const step = () => {
+      if (jobs.get(container) !== token) return resolve(false);
+      const frag = document.createDocumentFragment();
+      for (const end = Math.min(i + chunk, items.length); i < end; i++) frag.append(make(items[i]));
+      container.append(frag);
+      if (i < items.length) requestAnimationFrame(step);
+      else resolve(true);
+    };
+    step();
+  });
+}
+
+export function debounce(fn, ms) {
+  let t;
+  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}

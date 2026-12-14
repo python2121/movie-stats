@@ -1,0 +1,2078 @@
+{
+ "status": {
+  "libraryRoot": "/library",
+  "movieCount": 14,
+  "fileCount": 16,
+  "unmatchedCount": 3,
+  "lastScanAt": "2026-12-14T11:02:44Z",
+  "scanning": false,
+  "lastError": null,
+  "probe": {
+   "done": 15,
+   "total": 16
+  },
+  "imdbUpdatedAt": "2026-12-09T03:00:00Z",
+  "tmdbConfigured": true,
+  "version": "dev"
+ },
+ "movies": [
+  {
+   "id": "t949",
+   "tmdbId": 949,
+   "title": "Heat",
+   "year": 1995,
+   "posterPath": "/umSVjVdbVwtx5ryCA2QXL44Durm.jpg",
+   "imdbRating": 8.3,
+   "imdbVotes": 742118,
+   "tmdbRating": 7.9,
+   "runtime": 170,
+   "genres": [
+    "Crime",
+    "Drama",
+    "Action",
+    "Thriller"
+   ],
+   "bestType": "4K UHD Remux",
+   "movieTypes": [
+    "4K UHD Remux",
+    "1080p Encode"
+   ],
+   "hdrFormats": [
+    "HDR10"
+   ],
+   "dolbyVision": true,
+   "is10Bit": true,
+   "resolution": "2160p",
+   "videoCodec": "HEVC",
+   "totalSize": 92600000000,
+   "fileCount": 2,
+   "qualityVariantCount": 2,
+   "isMultiPart": false,
+   "addedAt": "2026-03-02T18:20:00Z",
+   "watchedAt": "2026-11-28T21:40:00Z",
+   "personalRating": 5,
+   "bitrate": 68400000,
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Heat (1995) {tmdb-949}/Heat (1995) {tmdb-949} [Remux-2160p].mkv"
+  },
+  {
+   "id": "t10494",
+   "tmdbId": 10494,
+   "title": "Perfect Blue",
+   "year": 1997,
+   "posterPath": "/6WTiOCfDPP8XV4jqfloiVWf7KHq.jpg",
+   "imdbRating": 8,
+   "imdbVotes": 109532,
+   "tmdbRating": 8.1,
+   "runtime": 81,
+   "genres": [
+    "Animation",
+    "Thriller"
+   ],
+   "bestType": "1080p Blu-ray Remux",
+   "movieTypes": [
+    "1080p Blu-ray Remux"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 21900000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-06-11T09:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 31800000,
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Perfect Blue (1997) {tmdb-10494}/Perfect Blue (1997) {tmdb-10494}.mkv"
+  },
+  {
+   "id": "t13804",
+   "tmdbId": 13804,
+   "title": "Fast & Furious",
+   "year": 2009,
+   "posterPath": "/x7eWbWyeTN3bhkVO3jvhP9FvVst.jpg",
+   "imdbRating": 6.5,
+   "imdbVotes": 333000,
+   "tmdbRating": 6.6,
+   "runtime": 107,
+   "genres": [
+    "Action",
+    "Crime",
+    "Thriller"
+   ],
+   "bestType": "1080p Encode",
+   "movieTypes": [
+    "1080p Encode"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 7600000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-12-10T22:05:00Z",
+   "watchedAt": null,
+   "personalRating": 2,
+   "bitrate": 9800000,
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Fast & Furious (2009) {tmdb-13804}/Fast & Furious (2009) {tmdb-13804}.mkv"
+  },
+  {
+   "id": "t24",
+   "tmdbId": 24,
+   "title": "Kill Bill: Vol. 1",
+   "year": 2003,
+   "posterPath": "/v7TaX8kXMXs5yFFGR41guUDNcnB.jpg",
+   "imdbRating": 8.2,
+   "imdbVotes": 1240000,
+   "tmdbRating": 8,
+   "runtime": 111,
+   "genres": [
+    "Action",
+    "Crime"
+   ],
+   "bestType": "4K Encode",
+   "movieTypes": [
+    "4K Encode"
+   ],
+   "hdrFormats": [
+    "HDR10"
+   ],
+   "dolbyVision": false,
+   "is10Bit": true,
+   "resolution": "2160p",
+   "videoCodec": "HEVC",
+   "totalSize": 18400000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-08-21T12:00:00Z",
+   "watchedAt": "2026-09-01T20:00:00Z",
+   "personalRating": 4,
+   "bitrate": 22300000,
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Kill Bill Vol. 1 (2003) {tmdb-24}/Kill Bill Vol. 1 (2003) {tmdb-24}.mkv"
+  },
+  {
+   "id": "t194",
+   "tmdbId": 194,
+   "title": "Amélie",
+   "year": 2001,
+   "posterPath": "/nSxDa3M9aMvGVLoItzWTepQ5h5d.jpg",
+   "imdbRating": 8.3,
+   "imdbVotes": 800000,
+   "tmdbRating": 7.9,
+   "runtime": 122,
+   "genres": [
+    "Comedy",
+    "Romance"
+   ],
+   "bestType": "1080p Encode",
+   "movieTypes": [
+    "1080p Encode"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 9700000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-01-15T08:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 12100000,
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Amélie (2001) {tmdb-194}/Amélie (2001) {tmdb-194}.mkv"
+  },
+  {
+   "id": "t120.ZXh0ZW5kZWQ",
+   "tmdbId": 120,
+   "title": "The Lord of the Rings: The Fellowship of the Ring",
+   "year": 2001,
+   "posterPath": "/6oom5QYQ2yQTMJIbnvbkBL9cHo6.jpg",
+   "imdbRating": 8.9,
+   "imdbVotes": 2100000,
+   "tmdbRating": 8.4,
+   "runtime": 179,
+   "genres": [
+    "Adventure",
+    "Fantasy",
+    "Action"
+   ],
+   "bestType": "4K UHD Remux",
+   "movieTypes": [
+    "4K UHD Remux"
+   ],
+   "hdrFormats": [
+    "HDR10"
+   ],
+   "dolbyVision": true,
+   "is10Bit": true,
+   "resolution": "2160p",
+   "videoCodec": "HEVC",
+   "totalSize": 141640000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-05-05T10:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 81200000,
+   "partCount": 0,
+   "edition": "Extended",
+   "firstRelPath": "The Lord of the Rings - The Fellowship of the Ring (2001) {tmdb-120} {edition-Extended}/The Lord of the Rings - The Fellowship of the Ring (2001) {tmdb-120} {edition-Extended}.mkv"
+  },
+  {
+   "id": "t947",
+   "tmdbId": 947,
+   "title": "Lawrence of Arabia",
+   "year": 1962,
+   "posterPath": "/AiAm0EtDvyGqNpVoieRw4u65vD1.jpg",
+   "imdbRating": 8.3,
+   "imdbVotes": 320000,
+   "tmdbRating": 8,
+   "runtime": 228,
+   "genres": [
+    "Adventure",
+    "Drama",
+    "History",
+    "War"
+   ],
+   "bestType": "1080p Blu-ray Remux",
+   "movieTypes": [
+    "1080p Blu-ray Remux"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 47800000000,
+   "fileCount": 2,
+   "qualityVariantCount": 1,
+   "isMultiPart": true,
+   "addedAt": "2026-02-01T10:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 29900000,
+   "partCount": 2,
+   "edition": null,
+   "firstRelPath": "Lawrence of Arabia (1962) {tmdb-947}/Lawrence of Arabia (1962) {tmdb-947} - part1.mkv"
+  },
+  {
+   "id": "t8392",
+   "tmdbId": 8392,
+   "title": "My Neighbor Totoro",
+   "year": 1988,
+   "posterPath": "/rtGDOeG9LzoerkDGZF9dnVeLppL.jpg",
+   "imdbRating": 8.1,
+   "imdbVotes": 390000,
+   "tmdbRating": 8.1,
+   "runtime": 86,
+   "genres": [
+    "Fantasy",
+    "Animation",
+    "Family"
+   ],
+   "bestType": "720p Encode",
+   "movieTypes": [
+    "720p Encode"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "720p",
+   "videoCodec": "H.264",
+   "totalSize": 2400000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-11-30T19:00:00Z",
+   "watchedAt": "2026-12-01T19:00:00Z",
+   "personalRating": 5,
+   "bitrate": 4200000,
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "My Neighbor Totoro (1988) {tmdb-8392}/Tonari no Totoro (1988) {tmdb-8392}.mp4"
+  },
+  {
+   "id": "t693134",
+   "tmdbId": 693134,
+   "title": "Dune: Part Two",
+   "year": 2024,
+   "posterPath": "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
+   "imdbRating": null,
+   "imdbVotes": null,
+   "tmdbRating": 8.1,
+   "runtime": 167,
+   "genres": [
+    "Science Fiction",
+    "Adventure"
+   ],
+   "bestType": null,
+   "movieTypes": [],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": null,
+   "videoCodec": null,
+   "totalSize": 62300000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-12-14T07:45:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": null,
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Dune Part Two (2024) {tmdb-693134}/Dune Part Two (2024) {tmdb-693134}.mkv"
+  },
+  {
+   "id": "t10331",
+   "tmdbId": 10331,
+   "title": "Night of the Living Dead",
+   "year": 1968,
+   "posterPath": null,
+   "imdbRating": 7.8,
+   "imdbVotes": 140000,
+   "tmdbRating": 7.5,
+   "runtime": 96,
+   "genres": [
+    "Horror"
+   ],
+   "bestType": "SD",
+   "movieTypes": [
+    "SD"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "SD",
+   "videoCodec": "MPEG-4",
+   "totalSize": 1400000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2025-10-31T23:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 1900000,
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Night of the Living Dead (1968) {tmdb-10331}/Night of the Living Dead (1968) {tmdb-10331}.avi"
+  },
+  {
+   "id": "t1091",
+   "tmdbId": 1091,
+   "title": "The Thing",
+   "year": 1982,
+   "posterPath": "/tzGY49kseSE9QAKk47uuDGwnSCu.jpg",
+   "imdbRating": 8.2,
+   "imdbVotes": 480000,
+   "tmdbRating": 8.1,
+   "runtime": 109,
+   "genres": [
+    "Horror",
+    "Mystery",
+    "Science Fiction"
+   ],
+   "bestType": null,
+   "movieTypes": [],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": null,
+   "videoCodec": null,
+   "totalSize": 23000000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-10-13T20:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": null,
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "The Thing (1982) {tmdb-1091}/The Thing (1982) {tmdb-1091}.mkv"
+  },
+  {
+   "id": "fSG9tZSBWaWRlb3MvUmFuZG9tLkhvbWUuVmlkZW8uMjAxOS5ta3Y",
+   "tmdbId": null,
+   "title": "Random Home Video",
+   "year": 2019,
+   "posterPath": null,
+   "imdbRating": null,
+   "imdbVotes": null,
+   "tmdbRating": null,
+   "runtime": null,
+   "genres": [],
+   "bestType": "1080p Encode",
+   "movieTypes": [
+    "1080p Encode"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 3100000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-12-12T12:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 8000000,
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Home Videos/Random.Home.Video.2019.mkv"
+  },
+  {
+   "id": "fRGVyIFVudGVyZ2FuZyAoRG93bmZhbGwpICgyMDA0KS9EZXIuVW50ZXJnYW5nLjIwMDQuMTA4MHAuQmx1UmF5LngyNjQubWt2",
+   "tmdbId": null,
+   "title": "Der Untergang",
+   "year": 2004,
+   "posterPath": null,
+   "imdbRating": null,
+   "imdbVotes": null,
+   "tmdbRating": null,
+   "runtime": null,
+   "genres": [],
+   "bestType": "1080p Encode",
+   "movieTypes": [
+    "1080p Encode"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 11800000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-12-12T12:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 8000000,
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Der Untergang (Downfall) (2004)/Der.Untergang.2004.1080p.BluRay.x264.mkv"
+  },
+  {
+   "id": "fdW50aXRsZWRfcmlwLm1rdg",
+   "tmdbId": null,
+   "title": "untitled rip",
+   "year": null,
+   "posterPath": null,
+   "imdbRating": null,
+   "imdbVotes": null,
+   "tmdbRating": null,
+   "runtime": null,
+   "genres": [],
+   "bestType": "1080p Encode",
+   "movieTypes": [
+    "1080p Encode"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 4400000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-12-12T12:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 8000000,
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "untitled_rip.mkv"
+  }
+ ],
+ "details": {
+  "t949": {
+   "id": "t949",
+   "tmdbId": 949,
+   "title": "Heat",
+   "year": 1995,
+   "posterPath": "/umSVjVdbVwtx5ryCA2QXL44Durm.jpg",
+   "imdbRating": 8.3,
+   "imdbVotes": 742118,
+   "tmdbRating": 7.9,
+   "runtime": 170,
+   "genres": [
+    "Crime",
+    "Drama",
+    "Action",
+    "Thriller"
+   ],
+   "bestType": "4K UHD Remux",
+   "movieTypes": [
+    "4K UHD Remux",
+    "1080p Encode"
+   ],
+   "hdrFormats": [
+    "HDR10"
+   ],
+   "dolbyVision": true,
+   "is10Bit": true,
+   "resolution": "2160p",
+   "videoCodec": "HEVC",
+   "totalSize": 92600000000,
+   "fileCount": 2,
+   "qualityVariantCount": 2,
+   "isMultiPart": false,
+   "addedAt": "2026-03-02T18:20:00Z",
+   "watchedAt": "2026-11-28T21:40:00Z",
+   "personalRating": 5,
+   "bitrate": 68400000,
+   "overview": "Obsessive master thief Neil McCauley leads a top-notch crew on various daring heists throughout Los Angeles while a mentally unstable detective, Vincent Hanna, pursues him without rest.",
+   "tagline": "A Los Angeles crime saga.",
+   "originalTitle": "Heat",
+   "releaseDate": "1995-12-15",
+   "backdropPath": "/rfEXNlql4CafRmtgp2VcRCDMRdz.jpg",
+   "companies": [
+    "Regency Enterprises",
+    "Forward Pass",
+    "Warner Bros. Pictures"
+   ],
+   "countries": [
+    "United States of America"
+   ],
+   "collection": null,
+   "imdbId": "tt0113277",
+   "files": [
+    {
+     "relPath": "Heat (1995) {tmdb-949}/Heat (1995) {tmdb-949} [Remux-2160p].mkv",
+     "filename": "Heat (1995) {tmdb-949} [Remux-2160p].mkv",
+     "size": 78400000000,
+     "movieType": "4K UHD Remux",
+     "resolution": "2160p",
+     "width": 3840,
+     "height": 2160,
+     "durationLabel": "2h 50m 12s",
+     "bitrateLabel": "68.4 Mbps",
+     "videoCodec": "HEVC",
+     "container": "matroska",
+     "pixFmt": "yuv420p10le",
+     "is10Bit": true,
+     "hdrFormat": "HDR10",
+     "dolbyVision": true,
+     "audioSummary": "TrueHD Atmos 7.1, AC-3 2.0",
+     "subtitleSummary": "3 tracks (en, fr, es)",
+     "audioTracks": [
+      {
+       "codec": "TrueHD",
+       "channels": "7.1",
+       "language": "eng"
+      },
+      {
+       "codec": "AC-3",
+       "channels": "2.0",
+       "language": "eng"
+      }
+     ],
+     "subtitleTracks": [
+      {
+       "codec": "PGS",
+       "language": "eng"
+      },
+      {
+       "codec": "PGS",
+       "language": "fre"
+      },
+      {
+       "codec": "PGS",
+       "language": "spa"
+      }
+     ],
+     "edition": null,
+     "qualityTag": "Remux-2160p",
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    },
+    {
+     "relPath": "Heat (1995) {tmdb-949}/Heat (1995) {tmdb-949} [Bluray-1080p].mkv",
+     "filename": "Heat (1995) {tmdb-949} [Bluray-1080p].mkv",
+     "size": 14200000000,
+     "movieType": "1080p Encode",
+     "resolution": "1080p",
+     "width": 1920,
+     "height": 1080,
+     "durationLabel": "2h 50m 12s",
+     "bitrateLabel": "11.2 Mbps",
+     "videoCodec": "H.264",
+     "container": "matroska",
+     "pixFmt": "yuv420p",
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": "DTS-HD MA 5.1",
+     "subtitleSummary": "1 track (en)",
+     "audioTracks": [
+      {
+       "codec": "DTS",
+       "channels": "5.1",
+       "language": "eng"
+      }
+     ],
+     "subtitleTracks": [
+      {
+       "codec": "PGS",
+       "language": "eng"
+      }
+     ],
+     "edition": null,
+     "qualityTag": "Bluray-1080p",
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    }
+   ],
+   "subtitles": [
+    {
+     "relPath": "Heat (1995) {tmdb-949}/Subs/Heat (1995) {tmdb-949}.en.srt",
+     "filename": "Heat (1995) {tmdb-949}.en.srt",
+     "language": "en",
+     "descriptor": null,
+     "sdh": false,
+     "forced": false,
+     "format": "srt"
+    },
+    {
+     "relPath": "Heat (1995) {tmdb-949}/Subs/Heat (1995) {tmdb-949}.en.sdh.srt",
+     "filename": "Heat (1995) {tmdb-949}.en.sdh.srt",
+     "language": "en",
+     "descriptor": null,
+     "sdh": true,
+     "forced": false,
+     "format": "srt"
+    },
+    {
+     "relPath": "Heat (1995) {tmdb-949}/Subs/Heat (1995) {tmdb-949}.en.commentary.srt",
+     "filename": "Heat (1995) {tmdb-949}.en.commentary.srt",
+     "language": "en",
+     "descriptor": "commentary",
+     "sdh": false,
+     "forced": false,
+     "format": "srt"
+    }
+   ],
+   "extras": [
+    {
+     "relPath": "Heat (1995) {tmdb-949}/Featurettes/True Crime.mkv",
+     "filename": "True Crime.mkv",
+     "category": "Featurettes",
+     "size": 1100000000
+    },
+    {
+     "relPath": "Heat (1995) {tmdb-949}/Other/Deleted Scenes & Outtakes.mkv",
+     "filename": "Deleted Scenes & Outtakes.mkv",
+     "category": "Other",
+     "size": 620000000
+    }
+   ],
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Heat (1995) {tmdb-949}/Heat (1995) {tmdb-949} [Remux-2160p].mkv"
+  },
+  "t10494": {
+   "id": "t10494",
+   "tmdbId": 10494,
+   "title": "Perfect Blue",
+   "year": 1997,
+   "posterPath": "/6WTiOCfDPP8XV4jqfloiVWf7KHq.jpg",
+   "imdbRating": 8,
+   "imdbVotes": 109532,
+   "tmdbRating": 8.1,
+   "runtime": 81,
+   "genres": [
+    "Animation",
+    "Thriller"
+   ],
+   "bestType": "1080p Blu-ray Remux",
+   "movieTypes": [
+    "1080p Blu-ray Remux"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 21900000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-06-11T09:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 31800000,
+   "overview": "A retired pop singer turned actress’ sense of reality is shaken when she is stalked by an obsessed fan and seemingly a ghost of her past.",
+   "tagline": null,
+   "originalTitle": "パーフェクトブルー",
+   "releaseDate": "1997-08-05",
+   "backdropPath": null,
+   "companies": [
+    "Madhouse"
+   ],
+   "countries": [
+    "Japan"
+   ],
+   "collection": null,
+   "imdbId": "tt0156887",
+   "files": [
+    {
+     "relPath": "Perfect Blue (1997) {tmdb-10494}/Perfect Blue (1997) {tmdb-10494}.mkv",
+     "filename": "Perfect Blue (1997) {tmdb-10494}.mkv",
+     "size": 21900000000,
+     "movieType": "1080p Blu-ray Remux",
+     "resolution": "1080p",
+     "width": 1920,
+     "height": 1080,
+     "durationLabel": "1h 21m 4s",
+     "bitrateLabel": "31.8 Mbps",
+     "videoCodec": "H.264",
+     "container": "matroska",
+     "pixFmt": "yuv420p",
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": "DTS-HD MA 2.0, DTS-HD MA 5.1",
+     "subtitleSummary": "1 track (en)",
+     "audioTracks": [
+      {
+       "codec": "DTS",
+       "channels": "2.0",
+       "language": "jpn"
+      },
+      {
+       "codec": "DTS",
+       "channels": "5.1",
+       "language": "eng"
+      }
+     ],
+     "subtitleTracks": [
+      {
+       "codec": "PGS",
+       "language": "eng"
+      }
+     ],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    }
+   ],
+   "subtitles": [],
+   "extras": [],
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Perfect Blue (1997) {tmdb-10494}/Perfect Blue (1997) {tmdb-10494}.mkv"
+  },
+  "t13804": {
+   "id": "t13804",
+   "tmdbId": 13804,
+   "title": "Fast & Furious",
+   "year": 2009,
+   "posterPath": "/x7eWbWyeTN3bhkVO3jvhP9FvVst.jpg",
+   "imdbRating": 6.5,
+   "imdbVotes": 333000,
+   "tmdbRating": 6.6,
+   "runtime": 107,
+   "genres": [
+    "Action",
+    "Crime",
+    "Thriller"
+   ],
+   "bestType": "1080p Encode",
+   "movieTypes": [
+    "1080p Encode"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 7600000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-12-10T22:05:00Z",
+   "watchedAt": null,
+   "personalRating": 2,
+   "bitrate": 9800000,
+   "overview": "When a crime brings them back to L.A., fugitive ex-con Dom Toretto reignites his feud with agent Brian O’Conner.",
+   "tagline": "New Model. Original Parts.",
+   "originalTitle": "Fast & Furious",
+   "releaseDate": "2009-03-12",
+   "backdropPath": null,
+   "companies": [
+    "Universal Pictures"
+   ],
+   "countries": [
+    "United States of America"
+   ],
+   "collection": {
+    "id": 9485,
+    "name": "The Fast and the Furious Collection",
+    "posterPath": null
+   },
+   "imdbId": "tt1013752",
+   "files": [
+    {
+     "relPath": "Fast & Furious (2009) {tmdb-13804}/Fast & Furious (2009) {tmdb-13804}.mkv",
+     "filename": "Fast & Furious (2009) {tmdb-13804}.mkv",
+     "size": 7600000000,
+     "movieType": "1080p Encode",
+     "resolution": "1080p",
+     "width": 1920,
+     "height": 1080,
+     "durationLabel": "1h 47m 2s",
+     "bitrateLabel": "9.8 Mbps",
+     "videoCodec": "H.264",
+     "container": "matroska",
+     "pixFmt": "yuv420p",
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": "AC-3 5.1",
+     "subtitleSummary": null,
+     "audioTracks": [
+      {
+       "codec": "AC-3",
+       "channels": "5.1",
+       "language": "eng"
+      }
+     ],
+     "subtitleTracks": [],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    }
+   ],
+   "subtitles": [],
+   "extras": [],
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Fast & Furious (2009) {tmdb-13804}/Fast & Furious (2009) {tmdb-13804}.mkv"
+  },
+  "t24": {
+   "id": "t24",
+   "tmdbId": 24,
+   "title": "Kill Bill: Vol. 1",
+   "year": 2003,
+   "posterPath": "/v7TaX8kXMXs5yFFGR41guUDNcnB.jpg",
+   "imdbRating": 8.2,
+   "imdbVotes": 1240000,
+   "tmdbRating": 8,
+   "runtime": 111,
+   "genres": [
+    "Action",
+    "Crime"
+   ],
+   "bestType": "4K Encode",
+   "movieTypes": [
+    "4K Encode"
+   ],
+   "hdrFormats": [
+    "HDR10"
+   ],
+   "dolbyVision": false,
+   "is10Bit": true,
+   "resolution": "2160p",
+   "videoCodec": "HEVC",
+   "totalSize": 18400000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-08-21T12:00:00Z",
+   "watchedAt": "2026-09-01T20:00:00Z",
+   "personalRating": 4,
+   "bitrate": 22300000,
+   "overview": "An assassin is shot by her ruthless employer, Bill, and other members of their assassination circle – but she lives to plot her vengeance.",
+   "tagline": "Here comes the bride…",
+   "originalTitle": "Kill Bill: Vol. 1",
+   "releaseDate": "2003-10-10",
+   "backdropPath": null,
+   "companies": [
+    "Miramax",
+    "A Band Apart"
+   ],
+   "countries": [
+    "United States of America"
+   ],
+   "collection": {
+    "id": 2883,
+    "name": "Kill Bill Collection",
+    "posterPath": null
+   },
+   "imdbId": "tt0266697",
+   "files": [
+    {
+     "relPath": "Kill Bill Vol. 1 (2003) {tmdb-24}/Kill Bill Vol. 1 (2003) {tmdb-24}.mkv",
+     "filename": "Kill Bill Vol. 1 (2003) {tmdb-24}.mkv",
+     "size": 18400000000,
+     "movieType": "4K Encode",
+     "resolution": "2160p",
+     "width": 3840,
+     "height": 1606,
+     "durationLabel": "1h 51m 10s",
+     "bitrateLabel": "22.3 Mbps",
+     "videoCodec": "HEVC",
+     "container": "matroska",
+     "pixFmt": "yuv420p10le",
+     "is10Bit": true,
+     "hdrFormat": "HDR10",
+     "dolbyVision": false,
+     "audioSummary": "DTS-HD MA 5.1, AC-3 5.1",
+     "subtitleSummary": "1 track (en)",
+     "audioTracks": [
+      {
+       "codec": "DTS",
+       "channels": "5.1",
+       "language": "eng"
+      },
+      {
+       "codec": "AC-3",
+       "channels": "5.1",
+       "language": "jpn"
+      }
+     ],
+     "subtitleTracks": [
+      {
+       "codec": "PGS",
+       "language": "eng"
+      }
+     ],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    }
+   ],
+   "subtitles": [
+    {
+     "relPath": "Kill Bill Vol. 1 (2003) {tmdb-24}/Subs/Kill Bill Vol. 1 (2003) {tmdb-24}.en.forced.srt",
+     "filename": "Kill Bill Vol. 1 (2003) {tmdb-24}.en.forced.srt",
+     "language": "en",
+     "descriptor": null,
+     "sdh": false,
+     "forced": true,
+     "format": "srt"
+    }
+   ],
+   "extras": [],
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Kill Bill Vol. 1 (2003) {tmdb-24}/Kill Bill Vol. 1 (2003) {tmdb-24}.mkv"
+  },
+  "t194": {
+   "id": "t194",
+   "tmdbId": 194,
+   "title": "Amélie",
+   "year": 2001,
+   "posterPath": "/nSxDa3M9aMvGVLoItzWTepQ5h5d.jpg",
+   "imdbRating": 8.3,
+   "imdbVotes": 800000,
+   "tmdbRating": 7.9,
+   "runtime": 122,
+   "genres": [
+    "Comedy",
+    "Romance"
+   ],
+   "bestType": "1080p Encode",
+   "movieTypes": [
+    "1080p Encode"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 9700000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-01-15T08:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 12100000,
+   "overview": "At a tiny Parisian café, the adorable yet painfully shy Amélie accidentally discovers a gift for helping others.",
+   "tagline": "One person can change your life forever.",
+   "originalTitle": "Le Fabuleux Destin d’Amélie Poulain",
+   "releaseDate": "2001-04-25",
+   "backdropPath": null,
+   "companies": [
+    "UGC"
+   ],
+   "countries": [
+    "France",
+    "Germany"
+   ],
+   "collection": null,
+   "imdbId": "tt0211915",
+   "files": [
+    {
+     "relPath": "Amélie (2001) {tmdb-194}/Amélie (2001) {tmdb-194}.mkv",
+     "filename": "Amélie (2001) {tmdb-194}.mkv",
+     "size": 9700000000,
+     "movieType": "1080p Encode",
+     "resolution": "1080p",
+     "width": 1920,
+     "height": 1080,
+     "durationLabel": "2h 2m 0s",
+     "bitrateLabel": "12.1 Mbps",
+     "videoCodec": "H.264",
+     "container": "matroska",
+     "pixFmt": "yuv420p",
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": "DTS 5.1",
+     "subtitleSummary": "2 tracks (en, zh)",
+     "audioTracks": [
+      {
+       "codec": "DTS",
+       "channels": "5.1",
+       "language": "fre"
+      }
+     ],
+     "subtitleTracks": [
+      {
+       "codec": "SRT",
+       "language": "eng"
+      },
+      {
+       "codec": "SRT",
+       "language": "chi"
+      }
+     ],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    }
+   ],
+   "subtitles": [
+    {
+     "relPath": "Amélie (2001) {tmdb-194}/Subs/Amélie (2001) {tmdb-194}.zh.traditional.srt",
+     "filename": "Amélie (2001) {tmdb-194}.zh.traditional.srt",
+     "language": "zh",
+     "descriptor": "traditional",
+     "sdh": false,
+     "forced": false,
+     "format": "srt"
+    }
+   ],
+   "extras": [],
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Amélie (2001) {tmdb-194}/Amélie (2001) {tmdb-194}.mkv"
+  },
+  "t947": {
+   "id": "t947",
+   "tmdbId": 947,
+   "title": "Lawrence of Arabia",
+   "year": 1962,
+   "posterPath": "/AiAm0EtDvyGqNpVoieRw4u65vD1.jpg",
+   "imdbRating": 8.3,
+   "imdbVotes": 320000,
+   "tmdbRating": 8,
+   "runtime": 228,
+   "genres": [
+    "Adventure",
+    "Drama",
+    "History",
+    "War"
+   ],
+   "bestType": "1080p Blu-ray Remux",
+   "movieTypes": [
+    "1080p Blu-ray Remux"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 47800000000,
+   "fileCount": 2,
+   "qualityVariantCount": 1,
+   "isMultiPart": true,
+   "addedAt": "2026-02-01T10:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 29900000,
+   "overview": "The story of British officer T.E. Lawrence’s mission to aid the Arab tribes in their revolt against the Ottoman Empire during the First World War.",
+   "tagline": null,
+   "originalTitle": "Lawrence of Arabia",
+   "releaseDate": "1962-12-10",
+   "backdropPath": null,
+   "companies": [
+    "Horizon Pictures"
+   ],
+   "countries": [
+    "United Kingdom"
+   ],
+   "collection": null,
+   "imdbId": "tt0056172",
+   "files": [
+    {
+     "relPath": "Lawrence of Arabia (1962) {tmdb-947}/Lawrence of Arabia (1962) {tmdb-947} - part1.mkv",
+     "filename": "Lawrence of Arabia (1962) {tmdb-947} - part1.mkv",
+     "size": 28200000000,
+     "movieType": "1080p Blu-ray Remux",
+     "resolution": "1080p",
+     "width": 1920,
+     "height": 870,
+     "durationLabel": "2h 19m 1s",
+     "bitrateLabel": "29.9 Mbps",
+     "videoCodec": "H.264",
+     "container": "matroska",
+     "pixFmt": "yuv420p",
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": "DTS-HD MA 5.1",
+     "subtitleSummary": "1 track (en)",
+     "audioTracks": [
+      {
+       "codec": "DTS",
+       "channels": "5.1",
+       "language": "eng"
+      }
+     ],
+     "subtitleTracks": [
+      {
+       "codec": "PGS",
+       "language": "eng"
+      }
+     ],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": 1,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    },
+    {
+     "relPath": "Lawrence of Arabia (1962) {tmdb-947}/Lawrence of Arabia (1962) {tmdb-947} - part2.mkv",
+     "filename": "Lawrence of Arabia (1962) {tmdb-947} - part2.mkv",
+     "size": 19600000000,
+     "movieType": "1080p Blu-ray Remux",
+     "resolution": "1080p",
+     "width": 1920,
+     "height": 870,
+     "durationLabel": "1h 36m 40s",
+     "bitrateLabel": "29.8 Mbps",
+     "videoCodec": "H.264",
+     "container": "matroska",
+     "pixFmt": "yuv420p",
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": "DTS-HD MA 5.1",
+     "subtitleSummary": "1 track (en)",
+     "audioTracks": [
+      {
+       "codec": "DTS",
+       "channels": "5.1",
+       "language": "eng"
+      }
+     ],
+     "subtitleTracks": [
+      {
+       "codec": "PGS",
+       "language": "eng"
+      }
+     ],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": 2,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    }
+   ],
+   "subtitles": [],
+   "extras": [],
+   "partCount": 2,
+   "edition": null,
+   "firstRelPath": "Lawrence of Arabia (1962) {tmdb-947}/Lawrence of Arabia (1962) {tmdb-947} - part1.mkv"
+  },
+  "t8392": {
+   "id": "t8392",
+   "tmdbId": 8392,
+   "title": "My Neighbor Totoro",
+   "year": 1988,
+   "posterPath": "/rtGDOeG9LzoerkDGZF9dnVeLppL.jpg",
+   "imdbRating": 8.1,
+   "imdbVotes": 390000,
+   "tmdbRating": 8.1,
+   "runtime": 86,
+   "genres": [
+    "Fantasy",
+    "Animation",
+    "Family"
+   ],
+   "bestType": "720p Encode",
+   "movieTypes": [
+    "720p Encode"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "720p",
+   "videoCodec": "H.264",
+   "totalSize": 2400000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-11-30T19:00:00Z",
+   "watchedAt": "2026-12-01T19:00:00Z",
+   "personalRating": 5,
+   "bitrate": 4200000,
+   "overview": "Two sisters move to the country with their father in order to be closer to their hospitalized mother, and discover the surrounding trees are inhabited by Totoros.",
+   "tagline": null,
+   "originalTitle": "となりのトトロ",
+   "releaseDate": "1988-04-16",
+   "backdropPath": null,
+   "companies": [
+    "Studio Ghibli"
+   ],
+   "countries": [
+    "Japan"
+   ],
+   "collection": null,
+   "imdbId": "tt0096283",
+   "files": [
+    {
+     "relPath": "My Neighbor Totoro (1988) {tmdb-8392}/Tonari no Totoro (1988) {tmdb-8392}.mp4",
+     "filename": "Tonari no Totoro (1988) {tmdb-8392}.mp4",
+     "size": 2400000000,
+     "movieType": "720p Encode",
+     "resolution": "720p",
+     "width": 1280,
+     "height": 692,
+     "durationLabel": "1h 26m 0s",
+     "bitrateLabel": "4.2 Mbps",
+     "videoCodec": "H.264",
+     "container": "mov,mp4,m4a,3gp,3g2,mj2",
+     "pixFmt": "yuv420p",
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": "AAC 2.0, AAC 2.0",
+     "subtitleSummary": "1 track (en)",
+     "audioTracks": [
+      {
+       "codec": "AAC",
+       "channels": "2.0",
+       "language": "jpn"
+      },
+      {
+       "codec": "AAC",
+       "channels": "2.0",
+       "language": "und"
+      }
+     ],
+     "subtitleTracks": [
+      {
+       "codec": "mov_text",
+       "language": "eng"
+      }
+     ],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    }
+   ],
+   "subtitles": [],
+   "extras": [],
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "My Neighbor Totoro (1988) {tmdb-8392}/Tonari no Totoro (1988) {tmdb-8392}.mp4"
+  },
+  "t693134": {
+   "id": "t693134",
+   "tmdbId": 693134,
+   "title": "Dune: Part Two",
+   "year": 2024,
+   "posterPath": "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
+   "imdbRating": null,
+   "imdbVotes": null,
+   "tmdbRating": 8.1,
+   "runtime": 167,
+   "genres": [
+    "Science Fiction",
+    "Adventure"
+   ],
+   "bestType": null,
+   "movieTypes": [],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": null,
+   "videoCodec": null,
+   "totalSize": 62300000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-12-14T07:45:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": null,
+   "overview": "Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a path of revenge against the conspirators who destroyed his family.",
+   "tagline": "Long live the fighters.",
+   "originalTitle": "Dune: Part Two",
+   "releaseDate": "2024-02-27",
+   "backdropPath": null,
+   "companies": [
+    "Legendary Pictures"
+   ],
+   "countries": [
+    "United States of America"
+   ],
+   "collection": {
+    "id": 726871,
+    "name": "Dune Collection",
+    "posterPath": null
+   },
+   "imdbId": null,
+   "files": [
+    {
+     "relPath": "Dune Part Two (2024) {tmdb-693134}/Dune Part Two (2024) {tmdb-693134}.mkv",
+     "filename": "Dune Part Two (2024) {tmdb-693134}.mkv",
+     "size": 62300000000,
+     "movieType": null,
+     "resolution": null,
+     "width": null,
+     "height": null,
+     "durationLabel": null,
+     "bitrateLabel": null,
+     "videoCodec": null,
+     "container": null,
+     "pixFmt": null,
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": null,
+     "subtitleSummary": null,
+     "audioTracks": [],
+     "subtitleTracks": [],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": null,
+     "probedAt": null,
+     "probeError": null
+    }
+   ],
+   "subtitles": [],
+   "extras": [],
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Dune Part Two (2024) {tmdb-693134}/Dune Part Two (2024) {tmdb-693134}.mkv"
+  },
+  "t10331": {
+   "id": "t10331",
+   "tmdbId": 10331,
+   "title": "Night of the Living Dead",
+   "year": 1968,
+   "posterPath": null,
+   "imdbRating": 7.8,
+   "imdbVotes": 140000,
+   "tmdbRating": 7.5,
+   "runtime": 96,
+   "genres": [
+    "Horror"
+   ],
+   "bestType": "SD",
+   "movieTypes": [
+    "SD"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "SD",
+   "videoCodec": "MPEG-4",
+   "totalSize": 1400000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2025-10-31T23:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 1900000,
+   "overview": null,
+   "tagline": null,
+   "originalTitle": "Night of the Living Dead",
+   "releaseDate": "1968-10-04",
+   "backdropPath": null,
+   "companies": [],
+   "countries": [],
+   "collection": null,
+   "imdbId": "tt0063350",
+   "files": [
+    {
+     "relPath": "Night of the Living Dead (1968) {tmdb-10331}/Night of the Living Dead (1968) {tmdb-10331}.avi",
+     "filename": "Night of the Living Dead (1968) {tmdb-10331}.avi",
+     "size": 1400000000,
+     "movieType": "SD",
+     "resolution": "SD",
+     "width": 720,
+     "height": 480,
+     "durationLabel": "1h 36m 0s",
+     "bitrateLabel": "1.9 Mbps",
+     "videoCodec": "MPEG-4",
+     "container": "avi",
+     "pixFmt": "yuv420p",
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": "MP3 2.0",
+     "subtitleSummary": null,
+     "audioTracks": [
+      {
+       "codec": "MP3",
+       "channels": "2.0",
+       "language": "und"
+      }
+     ],
+     "subtitleTracks": [],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    }
+   ],
+   "subtitles": [],
+   "extras": [],
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Night of the Living Dead (1968) {tmdb-10331}/Night of the Living Dead (1968) {tmdb-10331}.avi"
+  },
+  "t1091": {
+   "id": "t1091",
+   "tmdbId": 1091,
+   "title": "The Thing",
+   "year": 1982,
+   "posterPath": "/tzGY49kseSE9QAKk47uuDGwnSCu.jpg",
+   "imdbRating": 8.2,
+   "imdbVotes": 480000,
+   "tmdbRating": 8.1,
+   "runtime": 109,
+   "genres": [
+    "Horror",
+    "Mystery",
+    "Science Fiction"
+   ],
+   "bestType": null,
+   "movieTypes": [],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": null,
+   "videoCodec": null,
+   "totalSize": 23000000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-10-13T20:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": null,
+   "overview": "In remote Antarctica, a group of American research scientists are disturbed at their base camp by a helicopter shooting at a sled dog.",
+   "tagline": "Man is the warmest place to hide.",
+   "originalTitle": "The Thing",
+   "releaseDate": "1982-06-25",
+   "backdropPath": null,
+   "companies": [
+    "Universal Pictures"
+   ],
+   "countries": [
+    "United States of America"
+   ],
+   "collection": null,
+   "imdbId": "tt0084787",
+   "files": [
+    {
+     "relPath": "The Thing (1982) {tmdb-1091}/The Thing (1982) {tmdb-1091}.mkv",
+     "filename": "The Thing (1982) {tmdb-1091}.mkv",
+     "size": 23000000000,
+     "movieType": "Unknown",
+     "resolution": null,
+     "width": null,
+     "height": null,
+     "durationLabel": null,
+     "bitrateLabel": null,
+     "videoCodec": null,
+     "container": null,
+     "pixFmt": null,
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": null,
+     "subtitleSummary": null,
+     "audioTracks": [],
+     "subtitleTracks": [],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:20:00Z",
+     "probeError": "ffprobe: Invalid data found when processing input"
+    }
+   ],
+   "subtitles": [],
+   "extras": [],
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "The Thing (1982) {tmdb-1091}/The Thing (1982) {tmdb-1091}.mkv"
+  },
+  "fSG9tZSBWaWRlb3MvUmFuZG9tLkhvbWUuVmlkZW8uMjAxOS5ta3Y": {
+   "id": "fSG9tZSBWaWRlb3MvUmFuZG9tLkhvbWUuVmlkZW8uMjAxOS5ta3Y",
+   "tmdbId": null,
+   "title": "Random Home Video",
+   "year": 2019,
+   "posterPath": null,
+   "imdbRating": null,
+   "imdbVotes": null,
+   "tmdbRating": null,
+   "runtime": null,
+   "genres": [],
+   "bestType": "1080p Encode",
+   "movieTypes": [
+    "1080p Encode"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 3100000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-12-12T12:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 8000000,
+   "overview": null,
+   "tagline": null,
+   "originalTitle": null,
+   "releaseDate": null,
+   "backdropPath": null,
+   "companies": [],
+   "countries": [],
+   "collection": null,
+   "imdbId": null,
+   "files": [
+    {
+     "relPath": "Home Videos/Random.Home.Video.2019.mkv",
+     "filename": "Random.Home.Video.2019.mkv",
+     "size": 3100000000,
+     "movieType": "1080p Encode",
+     "resolution": "1080p",
+     "width": 1920,
+     "height": 1080,
+     "durationLabel": "1h 40m 0s",
+     "bitrateLabel": "8.0 Mbps",
+     "videoCodec": "H.264",
+     "container": "matroska",
+     "pixFmt": "yuv420p",
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": "DTS-HD MA 5.1",
+     "subtitleSummary": "1 track (en)",
+     "audioTracks": [
+      {
+       "codec": "DTS",
+       "channels": "5.1",
+       "language": "eng"
+      }
+     ],
+     "subtitleTracks": [
+      {
+       "codec": "PGS",
+       "language": "eng"
+      }
+     ],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    }
+   ],
+   "subtitles": [],
+   "extras": [],
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Home Videos/Random.Home.Video.2019.mkv"
+  },
+  "fRGVyIFVudGVyZ2FuZyAoRG93bmZhbGwpICgyMDA0KS9EZXIuVW50ZXJnYW5nLjIwMDQuMTA4MHAuQmx1UmF5LngyNjQubWt2": {
+   "id": "fRGVyIFVudGVyZ2FuZyAoRG93bmZhbGwpICgyMDA0KS9EZXIuVW50ZXJnYW5nLjIwMDQuMTA4MHAuQmx1UmF5LngyNjQubWt2",
+   "tmdbId": null,
+   "title": "Der Untergang",
+   "year": 2004,
+   "posterPath": null,
+   "imdbRating": null,
+   "imdbVotes": null,
+   "tmdbRating": null,
+   "runtime": null,
+   "genres": [],
+   "bestType": "1080p Encode",
+   "movieTypes": [
+    "1080p Encode"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 11800000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-12-12T12:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 8000000,
+   "overview": null,
+   "tagline": null,
+   "originalTitle": null,
+   "releaseDate": null,
+   "backdropPath": null,
+   "companies": [],
+   "countries": [],
+   "collection": null,
+   "imdbId": null,
+   "files": [
+    {
+     "relPath": "Der Untergang (Downfall) (2004)/Der.Untergang.2004.1080p.BluRay.x264.mkv",
+     "filename": "Der.Untergang.2004.1080p.BluRay.x264.mkv",
+     "size": 11800000000,
+     "movieType": "1080p Encode",
+     "resolution": "1080p",
+     "width": 1920,
+     "height": 1080,
+     "durationLabel": "1h 40m 0s",
+     "bitrateLabel": "8.0 Mbps",
+     "videoCodec": "H.264",
+     "container": "matroska",
+     "pixFmt": "yuv420p",
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": "DTS-HD MA 5.1",
+     "subtitleSummary": "1 track (en)",
+     "audioTracks": [
+      {
+       "codec": "DTS",
+       "channels": "5.1",
+       "language": "eng"
+      }
+     ],
+     "subtitleTracks": [
+      {
+       "codec": "PGS",
+       "language": "eng"
+      }
+     ],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    }
+   ],
+   "subtitles": [],
+   "extras": [],
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "Der Untergang (Downfall) (2004)/Der.Untergang.2004.1080p.BluRay.x264.mkv"
+  },
+  "fdW50aXRsZWRfcmlwLm1rdg": {
+   "id": "fdW50aXRsZWRfcmlwLm1rdg",
+   "tmdbId": null,
+   "title": "untitled rip",
+   "year": null,
+   "posterPath": null,
+   "imdbRating": null,
+   "imdbVotes": null,
+   "tmdbRating": null,
+   "runtime": null,
+   "genres": [],
+   "bestType": "1080p Encode",
+   "movieTypes": [
+    "1080p Encode"
+   ],
+   "hdrFormats": [],
+   "dolbyVision": false,
+   "is10Bit": false,
+   "resolution": "1080p",
+   "videoCodec": "H.264",
+   "totalSize": 4400000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-12-12T12:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 8000000,
+   "overview": null,
+   "tagline": null,
+   "originalTitle": null,
+   "releaseDate": null,
+   "backdropPath": null,
+   "companies": [],
+   "countries": [],
+   "collection": null,
+   "imdbId": null,
+   "files": [
+    {
+     "relPath": "untitled_rip.mkv",
+     "filename": "untitled_rip.mkv",
+     "size": 4400000000,
+     "movieType": "1080p Encode",
+     "resolution": "1080p",
+     "width": 1920,
+     "height": 1080,
+     "durationLabel": "1h 40m 0s",
+     "bitrateLabel": "8.0 Mbps",
+     "videoCodec": "H.264",
+     "container": "matroska",
+     "pixFmt": "yuv420p",
+     "is10Bit": false,
+     "hdrFormat": null,
+     "dolbyVision": false,
+     "audioSummary": "DTS-HD MA 5.1",
+     "subtitleSummary": "1 track (en)",
+     "audioTracks": [
+      {
+       "codec": "DTS",
+       "channels": "5.1",
+       "language": "eng"
+      }
+     ],
+     "subtitleTracks": [
+      {
+       "codec": "PGS",
+       "language": "eng"
+      }
+     ],
+     "edition": null,
+     "qualityTag": null,
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    }
+   ],
+   "subtitles": [],
+   "extras": [],
+   "partCount": 0,
+   "edition": null,
+   "firstRelPath": "untitled_rip.mkv"
+  },
+  "t120.ZXh0ZW5kZWQ": {
+   "id": "t120.ZXh0ZW5kZWQ",
+   "tmdbId": 120,
+   "title": "The Lord of the Rings: The Fellowship of the Ring",
+   "year": 2001,
+   "posterPath": "/6oom5QYQ2yQTMJIbnvbkBL9cHo6.jpg",
+   "imdbRating": 8.9,
+   "imdbVotes": 2100000,
+   "tmdbRating": 8.4,
+   "runtime": 179,
+   "genres": [
+    "Adventure",
+    "Fantasy",
+    "Action"
+   ],
+   "bestType": "4K UHD Remux",
+   "movieTypes": [
+    "4K UHD Remux"
+   ],
+   "hdrFormats": [
+    "HDR10"
+   ],
+   "dolbyVision": true,
+   "is10Bit": true,
+   "resolution": "2160p",
+   "videoCodec": "HEVC",
+   "totalSize": 141640000000,
+   "fileCount": 1,
+   "qualityVariantCount": 1,
+   "isMultiPart": false,
+   "addedAt": "2026-05-05T10:00:00Z",
+   "watchedAt": null,
+   "personalRating": null,
+   "bitrate": 81200000,
+   "overview": "Young hobbit Frodo Baggins, after inheriting a mysterious ring from his uncle Bilbo, must leave his home in order to keep it from falling into the hands of its evil creator.",
+   "tagline": "One ring to rule them all.",
+   "originalTitle": "The Lord of the Rings: The Fellowship of the Ring",
+   "releaseDate": "2001-12-18",
+   "backdropPath": "/x2RS3uTcsJJ9IfjNPcgDmukoEcQ.jpg",
+   "companies": [
+    "New Line Cinema",
+    "WingNut Films"
+   ],
+   "countries": [
+    "New Zealand",
+    "United States of America"
+   ],
+   "collection": {
+    "id": 119,
+    "name": "The Lord of the Rings Collection",
+    "posterPath": "/oENY593nKRVL2PnxXsMtlh8izb4.jpg"
+   },
+   "imdbId": "tt0120737",
+   "files": [
+    {
+     "relPath": "The Lord of the Rings - The Fellowship of the Ring (2001) {tmdb-120} {edition-Extended}/The Lord of the Rings - The Fellowship of the Ring (2001) {tmdb-120} {edition-Extended}.mkv",
+     "filename": "The Lord of the Rings - The Fellowship of the Ring (2001) {tmdb-120} {edition-Extended}.mkv",
+     "size": 141640000000,
+     "movieType": "4K UHD Remux",
+     "resolution": "2160p",
+     "width": 3840,
+     "height": 2160,
+     "durationLabel": "3h 48m 27s",
+     "bitrateLabel": "81.2 Mbps",
+     "videoCodec": "HEVC",
+     "container": "matroska",
+     "pixFmt": "yuv420p10le",
+     "is10Bit": true,
+     "hdrFormat": "HDR10",
+     "dolbyVision": true,
+     "audioSummary": "DTS:X 7.1, AC-3 2.0, AC-3 2.0",
+     "subtitleSummary": "1 track (en)",
+     "audioTracks": [
+      {
+       "codec": "DTS:X",
+       "channels": "7.1",
+       "language": "eng"
+      },
+      {
+       "codec": "AC-3",
+       "channels": "2.0",
+       "language": "eng"
+      },
+      {
+       "codec": "AC-3",
+       "channels": "2.0",
+       "language": "eng"
+      }
+     ],
+     "subtitleTracks": [
+      {
+       "codec": "PGS",
+       "language": "eng"
+      }
+     ],
+     "edition": "Extended",
+     "qualityTag": null,
+     "partNumber": null,
+     "probedAt": "2026-12-13T04:12:09Z",
+     "probeError": null
+    }
+   ],
+   "subtitles": [],
+   "extras": [],
+   "partCount": 0,
+   "edition": "Extended",
+   "firstRelPath": "The Lord of the Rings - The Fellowship of the Ring (2001) {tmdb-120} {edition-Extended}/The Lord of the Rings - The Fellowship of the Ring (2001) {tmdb-120} {edition-Extended}.mkv"
+  }
+ },
+ "insights": {
+  "decades": [
+   {
+    "label": "1960s",
+    "count": 2
+   },
+   {
+    "label": "1980s",
+    "count": 2
+   },
+   {
+    "label": "1990s",
+    "count": 2
+   },
+   {
+    "label": "2000s",
+    "count": 5
+   },
+   {
+    "label": "2010s",
+    "count": 1
+   },
+   {
+    "label": "2020s",
+    "count": 1
+   }
+  ],
+  "genres": [
+   {
+    "label": "Action",
+    "count": 4
+   },
+   {
+    "label": "Crime",
+    "count": 3
+   },
+   {
+    "label": "Thriller",
+    "count": 3
+   },
+   {
+    "label": "Adventure",
+    "count": 3
+   },
+   {
+    "label": "Drama",
+    "count": 2
+   },
+   {
+    "label": "Animation",
+    "count": 2
+   },
+   {
+    "label": "Fantasy",
+    "count": 2
+   },
+   {
+    "label": "Science Fiction",
+    "count": 2
+   },
+   {
+    "label": "Horror",
+    "count": 2
+   },
+   {
+    "label": "Comedy",
+    "count": 1
+   },
+   {
+    "label": "Romance",
+    "count": 1
+   },
+   {
+    "label": "History",
+    "count": 1
+   }
+  ],
+  "types": [
+   {
+    "label": "4K UHD Remux",
+    "count": 2
+   },
+   {
+    "label": "1080p Blu-ray Remux",
+    "count": 2
+   },
+   {
+    "label": "4K Encode",
+    "count": 1
+   },
+   {
+    "label": "1080p Encode",
+    "count": 5
+   },
+   {
+    "label": "720p Encode",
+    "count": 1
+   },
+   {
+    "label": "SD",
+    "count": 1
+   },
+   {
+    "label": "Unknown",
+    "count": 2
+   }
+  ],
+  "imdbHistogram": [
+   {
+    "label": "<5",
+    "count": 0
+   },
+   {
+    "label": "5–6",
+    "count": 0
+   },
+   {
+    "label": "6–7",
+    "count": 1
+   },
+   {
+    "label": "7–8",
+    "count": 1
+   },
+   {
+    "label": "8–9",
+    "count": 8
+   },
+   {
+    "label": "9+",
+    "count": 0
+   }
+  ],
+  "watched": {
+   "watched": 3,
+   "total": 14
+  },
+  "totalSize": 448040000000,
+  "hdrCount": 3,
+  "dolbyVisionCount": 2
+ },
+ "unmatched": [
+  {
+   "id": "fSG9tZSBWaWRlb3MvUmFuZG9tLkhvbWUuVmlkZW8uMjAxOS5ta3Y",
+   "relPath": "Home Videos/Random.Home.Video.2019.mkv",
+   "filename": "Random.Home.Video.2019.mkv",
+   "parsedTitle": "Random Home Video",
+   "parsedYear": 2019,
+   "size": 3100000000
+  },
+  {
+   "id": "fRGVyIFVudGVyZ2FuZyAoRG93bmZhbGwpICgyMDA0KS9EZXIuVW50ZXJnYW5nLjIwMDQuMTA4MHAuQmx1UmF5LngyNjQubWt2",
+   "relPath": "Der Untergang (Downfall) (2004)/Der.Untergang.2004.1080p.BluRay.x264.mkv",
+   "filename": "Der.Untergang.2004.1080p.BluRay.x264.mkv",
+   "parsedTitle": "Der Untergang",
+   "parsedYear": 2004,
+   "size": 11800000000
+  },
+  {
+   "id": "fdW50aXRsZWRfcmlwLm1rdg",
+   "relPath": "untitled_rip.mkv",
+   "filename": "untitled_rip.mkv",
+   "parsedTitle": "untitled rip",
+   "parsedYear": null,
+   "size": 4400000000
+  }
+ ]
+}

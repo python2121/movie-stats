@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Movie Stats</title>
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Movie Stats">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="./manifest.webmanifest?v=__VERSION__">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=__VERSION__">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=__VERSION__">
+<link rel="stylesheet" href="./app.css?v=__VERSION__">
+<!-- Every module URL carries the version so the server's year-long cache is safe; relative imports resolve to the keys below. -->
+<script type="importmap">
+{
+  "imports": {
+    "./js/app.js": "./js/app.js?v=__VERSION__",
+    "./js/router.js": "./js/router.js?v=__VERSION__",
+    "./js/api.js": "./js/api.js?v=__VERSION__",
+    "./js/format.js": "./js/format.js?v=__VERSION__",
+    "./js/playback.js": "./js/playback.js?v=__VERSION__",
+    "./js/views/ui.js": "./js/views/ui.js?v=__VERSION__",
+    "./js/views/filters.js": "./js/views/filters.js?v=__VERSION__",
+    "./js/views/library.js": "./js/views/library.js?v=__VERSION__",
+    "./js/views/posters.js": "./js/views/posters.js?v=__VERSION__",
+    "./js/views/detail.js": "./js/views/detail.js?v=__VERSION__",
+    "./js/views/insights.js": "./js/views/insights.js?v=__VERSION__",
+    "./js/views/settings.js": "./js/views/settings.js?v=__VERSION__",
+    "./js/views/unmatched.js": "./js/views/unmatched.js?v=__VERSION__"
+  }
+}
+</script>
+<script type="module" src="./js/app.js?v=__VERSION__"></script>
+</head>
+<body>
+<main id="main"></main>
+<nav class="tabbar" aria-label="Sections">
+  <a href="#/library" data-tab="library">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+    <span>Library</span>
+  </a>
+  <a href="#/posters" data-tab="posters">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+    <span>Posters</span>
+  </a>
+  <a href="#/insights" data-tab="insights">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
+    <span>Insights</span>
+  </a>
+  <a href="#/settings" data-tab="settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+    <span>Settings</span>
+  </a>
+</nav>
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+<noscript><p class="empty">Movie Stats needs JavaScript.</p></noscript>
+</body>
+</html>

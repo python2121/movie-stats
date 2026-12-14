@@ -1,0 +1,21 @@
+services:
+  moviestats:
+    build:
+      context: https://github.com/python2121/movie-stats.git#${GIT_REF:-main}:server
+      dockerfile: deploy/Dockerfile
+    image: moviestats-server:local
+    restart: unless-stopped
+    ports: ["${PORT:-8080}:8080"]
+    environment:
+      TMDB_API_KEY: ${TMDB_API_KEY:?set in .env}
+      SCAN_INTERVAL: ${SCAN_INTERVAL:-1h}
+      PROBE_CONCURRENCY: ${PROBE_CONCURRENCY:-2}
+      IMDB_REFRESH: ${IMDB_REFRESH:-168h}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${LIBRARY_PATH:?set in .env}:/library:ro
+      - moviestats-data:/data
+    user: "${PUID:-1000}:${PGID:-1000}"
+volumes:
+  moviestats-data:
