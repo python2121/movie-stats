@@ -145,54 +145,79 @@ type HTTPError struct {
 
 func (e *HTTPError) Error() string { return fmt.Sprintf("TMDB HTTP %d: %s", e.Status, e.Body) }
 
-// Client serialises requests (one in flight) and backs off on 429.
+// Client serialises requests (one in flight) and backs off on 429. The key
+// is read per request, so a key saved in Settings applies without a restart.
 type Client struct {
-	key     string
+	key     func() string
 	BaseURL string
 	HTTP    *http.Client
 	mu      sync.Mutex
 }
 
 func New(key string) *Client {
+	key = strings.TrimSpace(key)
+	return NewDynamic(func() string { return key })
+}
+
+func NewDynamic(key func() string) *Client {
 	return &Client{
-		key:     strings.TrimSpace(key),
+		key:     key,
 		BaseURL: "https://api.themoviedb.org/3",
 		HTTP:    &http.Client{Timeout: 30 * time.Second},
 	}
 }
 
-func (c *Client) Configured() bool { return c != nil && c.key != "" }
+func (c *Client) currentKey() string { return strings.TrimSpace(c.key()) }
+
+func (c *Client) Configured() bool { return c != nil && c.currentKey() != "" }
 
 // v4 bearer tokens are ~200-char JWTs; v3 keys are 32 hex chars.
-func (c *Client) isBearer() bool { return strings.Contains(c.key, ".") && len(c.key) > 100 }
+func isBearer(key string) bool { return strings.Contains(key, ".") && len(key) > 100 }
 
 func (c *Client) get(ctx context.Context, path string, q url.Values, out any) error {
-	if !c.Configured() {
+	return c.getWithKey(ctx, c.currentKey(), path, q, out)
+}
+
+// Test checks a key against /configuration without touching the stored one;
+// an empty key tests the current key.
+func (c *Client) Test(ctx context.Context, key string) error {
+	if key = strings.TrimSpace(key); key == "" {
+		key = c.currentKey()
+	}
+	var out struct {
+		Images json.RawMessage `json:"images"`
+	}
+	return c.getWithKey(ctx, key, "/configuration", url.Values{}, &out)
+}
+
+func (c *Client) getWithKey(ctx context.Context, key, path string, q url.Values, out any) error {
+	if key == "" {
 		return ErrNoKey
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if !c.isBearer() {
-		q.Set("api_key", c.key)
+	bearer := isBearer(key)
+	if !bearer {
+		q.Set("api_key", key)
 	}
 	u := c.BaseURL + path + "?" + q.Encode()
 	for attempt := 0; ; attempt++ {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 		if err != nil {
-			return err
+			return redact(err, key)
 		}
 		req.Header.Set("Accept", "application/json")
-		if c.isBearer() {
-			req.Header.Set("Authorization", "Bearer "+c.key)
+		if bearer {
+			req.Header.Set("Authorization", "Bearer "+key)
 		}
 		resp, err := c.HTTP.Do(req)
 		if err != nil {
-			return err
+			return redact(err, key)
 		}
 		body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 		resp.Body.Close()
 		if err != nil {
-			return err
+			return redact(err, key)
 		}
 		if resp.StatusCode == http.StatusTooManyRequests && attempt < 5 {
 			wait := time.Duration(1<<attempt) * time.Second
@@ -210,10 +235,24 @@ func (c *Client) get(ctx context.Context, path string, q url.Values, out any) er
 			if len(body) > 400 {
 				body = body[:400]
 			}
-			return &HTTPError{Status: resp.StatusCode, Body: string(body)}
+			return &HTTPError{Status: resp.StatusCode, Body: strings.ReplaceAll(string(body), key, "<key>")}
 		}
 		return json.Unmarshal(body, out)
 	}
+}
+
+// redact strips the key from a transport error: *url.Error quotes the full
+// request URL, query string (and so a v3 api_key) included, and these errors
+// end up in logs and API responses.
+func redact(err error, key string) error {
+	if err == nil || !strings.Contains(err.Error(), key) {
+		return err
+	}
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return &url.Error{Op: ue.Op, URL: strings.ReplaceAll(ue.URL, key, "<key>"), Err: redact(ue.Err, key)}
+	}
+	return errors.New(strings.ReplaceAll(err.Error(), key, "<key>"))
 }
 
 // Search mirrors TMDBService.searchMovies: one query, retried once with

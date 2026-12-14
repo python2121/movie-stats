@@ -30,13 +30,33 @@ export function emptyFor(status) {
     h('a', { class: 'btn', href: '#/settings', text: 'Open Settings' }));
 }
 
-export function listView(section, { title, placeholder, renderList }) {
+const BANNER_KEY = 'ms.tmdbBannerDismissed';
+
+function tmdbBanner(status) {
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem(BANNER_KEY) === '1'; } catch { /* storage blocked */ }
+  if (dismissed || status?.tmdbConfigured !== false) return null;
+  const el = h('div', { class: 'banner dismissable', role: 'note' },
+    h('a', { href: '#/settings', text: 'No TMDB key set — add it in Settings' }),
+    h('button', { type: 'button', text: '×', 'aria-label': 'Dismiss',
+      onclick: () => { try { sessionStorage.setItem(BANNER_KEY, '1'); } catch { /* storage blocked */ } el.parentElement.hidden = true; el.remove(); } }));
+  return el;
+}
+
+export function listView(section, { title, placeholder, renderList, keyBanner = false }) {
   const controls = filters.controls({ placeholder });
+  const banner = h('div');
   const summary = h('div', { class: 'summary' });
   const body = h('div');
   section.append(
     h('header', { class: 'topbar' }, h('h1', { text: title }), controls.el),
-    h('div', { class: 'content' }, summary, body));
+    h('div', { class: 'content' }, banner, summary, body));
+  banner.hidden = true;
+  const showBanner = s => {
+    const b = keyBanner ? tmdbBanner(s) : null;
+    banner.replaceChildren(...(b ? [b] : []));
+    banner.hidden = !b;
+  };
 
   let renderedKey = null;
   let visible = true;
@@ -51,7 +71,7 @@ export function listView(section, { title, placeholder, renderList }) {
     try {
       [movies, status] = await Promise.all([
         filters.loadMovies(),
-        status ? Promise.resolve(status) : getStatus({ quiet: true }).catch(() => null),
+        status ?? getStatus({ quiet: true }).catch(() => null),
       ]);
     } catch {
       if (renderedKey === key) renderedKey = null;
@@ -60,6 +80,7 @@ export function listView(section, { title, placeholder, renderList }) {
       return;
     }
     if (movies == null || key !== filters.queryKey()) return;
+    showBanner(status);
     const total = movies.reduce((s, m) => s + (m.totalSize || 0), 0);
     const label = filters.state.q.trim() || filters.isFiltering() ? `${fmt.count(movies.length)} matching` : `${fmt.count(movies.length)} movies`;
     summary.replaceChildren(h('span', { text: `${label} · ${fmt.bytes(total)}` }), h('span', { text: filters.sortLabel() }));
@@ -78,7 +99,14 @@ export function listView(section, { title, placeholder, renderList }) {
   refresh();
 
   return {
-    show() { visible = true; status = null; controls.sync(); return refresh(); },
+    show() {
+      visible = true; controls.sync();
+      // Settings may have saved or removed the key since this view was last
+      // shown, and refresh() returns early when the list is unchanged.
+      status = keyBanner ? getStatus({ quiet: true }).catch(() => null) : null;
+      if (keyBanner) status.then(showBanner);
+      return refresh();
+    },
     hide() { visible = false; },
     destroy: off,
   };
@@ -88,6 +116,7 @@ export function render(section) {
   return listView(section, {
     title: 'Library',
     placeholder: 'Title or filename',
+    keyBanner: true,
     renderList(body, movies) {
       const list = h('div', { class: 'rows' });
       body.replaceChildren(list);

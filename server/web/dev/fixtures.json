@@ -1,4 +1,11 @@
 {
+ "settings": {
+  "tmdbKeySet": true,
+  "tmdbKeyHint": "…ab08",
+  "scanInterval": "1h",
+  "probeConcurrency": 2,
+  "imdbRefresh": "168h"
+ },
  "status": {
   "libraryRoot": "/library",
   "movieCount": 14,

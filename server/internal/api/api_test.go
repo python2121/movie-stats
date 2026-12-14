@@ -15,13 +15,15 @@ import (
 
 	"github.com/python2121/movie-stats/server/internal/probe"
 	"github.com/python2121/movie-stats/server/internal/scan"
+	"github.com/python2121/movie-stats/server/internal/settings"
 	"github.com/python2121/movie-stats/server/internal/store"
 	"github.com/python2121/movie-stats/server/internal/tmdb"
 )
 
-type fakeScanner struct{ triggered int }
+type fakeScanner struct{ triggered, rearmed int }
 
 func (f *fakeScanner) Trigger()            { f.triggered++ }
+func (f *fakeScanner) Rearm()              { f.rearmed++ }
 func (f *fakeScanner) Status() scan.Status { return scan.Status{Scanning: f.triggered > 0} }
 
 const (
@@ -76,8 +78,12 @@ func seed(t *testing.T) (*Server, *fakeScanner) {
 		"js/app.js":  {Data: []byte("export {}")},
 		"app.css":    {Data: []byte("body{}")},
 	}
-	return New(st, fs, Options{LibraryRoot: "/library", Version: "v1.2.3", Web: web, TMDBConfigured: true,
-		Log: slog.New(slog.NewTextHandler(io.Discard, nil))}), fs
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	prefs, err := settings.Open(ctx, st, settings.Seeds{settings.KeyTMDBAPIKey: "seededkey0123"}, quiet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return New(st, fs, Options{LibraryRoot: "/library", Version: "v1.2.3", Web: web, Settings: prefs, Log: quiet}), fs
 }
 
 func do(t *testing.T, s *Server, method, url, body string, out any) *httptest.ResponseRecorder {

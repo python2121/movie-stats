@@ -3,8 +3,10 @@ package tmdb
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -107,5 +109,49 @@ func TestSearchRetriesWithoutDiacriticsAndBacksOff(t *testing.T) {
 func TestUnconfigured(t *testing.T) {
 	if _, err := New("  ").Details(context.Background(), 1); err != ErrNoKey {
 		t.Errorf("got %v", err)
+	}
+}
+
+func TestKeyTestUsesGivenKeyAndRedacts(t *testing.T) {
+	const v3 = "0123456789abcdef0123456789abcdef"
+	bearer := strings.Repeat("x", 60) + "." + strings.Repeat("y", 60)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/configuration" {
+			t.Errorf("path %s", r.URL.Path)
+		}
+		if r.URL.Query().Get("api_key") == v3 || r.Header.Get("Authorization") == "Bearer "+bearer {
+			w.Write([]byte(`{"images":{}}`))
+			return
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+		w.Write([]byte(`{"status_message":"Invalid API key ` + r.URL.Query().Get("api_key") + `"}`))
+	}))
+	defer srv.Close()
+	stored := ""
+	c := NewDynamic(func() string { return stored })
+	c.BaseURL = srv.URL
+	ctx := context.Background()
+	if err := c.Test(ctx, ""); err != ErrNoKey {
+		t.Errorf("empty: %v", err)
+	}
+	if err := c.Test(ctx, v3); err != nil {
+		t.Errorf("v3: %v", err)
+	}
+	if err := c.Test(ctx, bearer); err != nil {
+		t.Errorf("bearer: %v", err)
+	}
+	stored = "badbadbadbad"
+	if !c.Configured() {
+		t.Error("dynamic key not seen")
+	}
+	err := c.Test(ctx, "")
+	var he *HTTPError
+	if !errors.As(err, &he) || he.Status != 401 || strings.Contains(err.Error(), stored) {
+		t.Errorf("stored bad key: %v", err)
+	}
+
+	c.BaseURL = "http://127.0.0.1:1"
+	if err := c.Test(ctx, v3); err == nil || strings.Contains(err.Error(), v3) {
+		t.Errorf("transport error leaks key: %v", err)
 	}
 }

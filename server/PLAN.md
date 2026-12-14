@@ -55,11 +55,12 @@ Non-goals (v1)
 ```
 server/
   PLAN.md                     this file
-  README.md                   deploy + operate (compose, env, Tailscale)
+  README.md                   deploy + operate (compose, Settings, Tailscale)
   go.mod  go.sum              module github.com/python2121/movie-stats/server
   cmd/moviestats/main.go      flag/env parsing, wiring, graceful shutdown
   internal/
-    config/                   env → Config struct, defaults, validation
+    config/                   env → Config struct, defaults, validation (all optional)
+    settings/                 user-editable settings in the db (TMDB key, scan tunables)
     scan/                     walk + change detection + probe scheduling + rescan loop
     probe/                    ffprobe exec + JSON parse → MediaInfo (port of MediaProbe.swift)
     media/                    pure logic ports (no I/O):
@@ -83,7 +84,6 @@ server/
   deploy/
     Dockerfile
     compose.yaml
-    .env.example
 ```
 
 ## 4. Database (SQLite, `/data/moviestats.sqlite`, WAL)
@@ -118,6 +118,8 @@ extras       rel_path TEXT PK, parent_movie_rel_path TEXT NULL, parent_tmdb_id I
              category TEXT, filename, size INT, added_at REAL
 user_state   tmdb_id INT PK, watched_at REAL, personal_rating INT   -- keyed by movie, not file
 meta         key TEXT PK, value TEXT      -- last_scan_at, schema_version, …
+settings     key TEXT PK, value TEXT NOT NULL  -- tmdb_api_key, scan_interval,
+             probe_concurrency, imdb_refresh (user-editable, §7.1)
 ```
 
 Migrations: additive only, same rule as the Mac (`ALTER TABLE ADD COLUMN`
@@ -179,19 +181,19 @@ Each `internal/media` file is a port of a named Swift file in
    Also extract edition / quality tag / part number from the filename.
 4. **Fetch TMDB details** for any `tmdb_id` missing from `tmdb_movies` (or
    older than 30 days). Serialise requests; respect 429 with backoff.
-5. **Probe** rows with `probed_at IS NULL`, `PROBE_CONCURRENCY` workers
+5. **Probe** rows with `probed_at IS NULL`, probe-concurrency setting workers
    (default 2 — NAS CPUs are small). Store `probe_error` on failure and
    still stamp `probed_at` so a broken file isn't retried every pass.
    Classify after probing.
-6. **IMDb**: if `imdb_meta.last_downloaded_at` is older than `IMDB_REFRESH`
-   (default 168h) or there are referenced `imdb_id`s with no rating row and
+6. **IMDb**: if `imdb_meta.last_downloaded_at` is older than the IMDb-refresh
+   setting (default 168h) or there are referenced `imdb_id`s with no rating row and
    the last download is > 24h old, stream `title.ratings.tsv.gz` and keep
    **only rows whose id is referenced by `tmdb_movies`**. Keeps the db at a
    few MB instead of 60.
 7. Record `last_scan_at`. Expose progress (`scanning`, `probed/total`)
    via `/api/status`.
 
-Triggers: at startup, every `SCAN_INTERVAL` (default 1h), and `POST
+Triggers: at startup, every scan-interval setting (default 1h; §7.1), and `POST
 /api/scan`. Requests coalesce: a scan requested while one runs sets a
 "run again" flag; never two walks at once. A walk that finds **zero** video
 files when the previous scan found some aborts with an error instead of
@@ -313,6 +315,33 @@ Everything else (`/`, `/js/…`, `/app.css`, …) is served from the embedded
 - **Filters:** `type=Unknown` selects rows with no probed type; `q`
   matches TMDB title, original title, filename and parsed title
   (case-insensitive substring). Unknown `sort` / `watched` → 400.
+- **Settings (no env vars required).** The TMDB key, scan interval, probe
+  concurrency and IMDb refresh live in the `settings` table
+  (`internal/settings`), edited from the web UI. Defaults when unset: no
+  key, `1h`, `2`, `168h`. The env vars `TMDB_API_KEY`, `SCAN_INTERVAL`,
+  `PROBE_CONCURRENCY`, `IMDB_REFRESH` are optional one-time seeds, copied
+  in only for a key the table has never held; a key cleared in the UI is
+  stored as `""` so it isn't re-seeded. Invalid seeds are logged and
+  skipped — nothing is fatal at startup. The scanner reads the values at
+  the start of every pass; the TMDB client reads the key per request.
+  ```
+  GET  /api/settings
+       { tmdbKeySet: bool, tmdbKeyHint: "…ab08"|null (last 4), scanInterval: "1h",
+         probeConcurrency: 2, imdbRefresh: "168h" }      -- never the full key
+  PUT  /api/settings   body: any subset of
+       { tmdbApiKey, scanInterval, probeConcurrency, imdbRefresh }
+       tmdbApiKey "" clears it; scanInterval ≥ 1m, imdbRefresh ≥ 1h (Go
+       durations, echoed as "30m"/"3h"), probeConcurrency 1–8.
+       → the GET shape; 400 {error} on bad input (nothing is written).
+       Side effects: a changed interval re-arms the timer (from the end of
+       the last pass); saving a key when none was set triggers a scan.
+  POST /api/settings/tmdb/test   body {tmdbApiKey} or empty (= stored key)
+       → { ok: bool, error: string|null }  -- GET /3/configuration, v3 query
+       param or v4 bearer by the usual length heuristic; always 200.
+  ```
+  `/api/status` keeps `tmdbConfigured` (true when a key is stored). TMDB
+  transport errors have the key redacted (`*url.Error` quotes the request
+  URL, which carries a v3 key).
 - **index.html:** every `__VERSION__` is replaced with the version string
   `/api/status` reports. Builds without a stamped version report
   `dev-<hash of the embedded web assets>`, so the `?v=` cache-buster changes
@@ -394,49 +423,27 @@ in `deploy/` but is referenced with `dockerfile: deploy/Dockerfile`.
 Multi-arch: nothing to do — `docker compose build` on the NAS builds for the
 NAS's own architecture; Go and the alpine/ffmpeg images are both amd64+arm64.
 
-`deploy/compose.yaml`:
-```
-services:
-  moviestats:
-    build:
-      context: https://github.com/python2121/movie-stats.git#${GIT_REF:-main}:server
-      dockerfile: deploy/Dockerfile
-    image: moviestats-server:local
-    restart: unless-stopped
-    ports: ["${PORT:-8080}:8080"]
-    environment:
-      TMDB_API_KEY: ${TMDB_API_KEY:?set in .env}
-      SCAN_INTERVAL: ${SCAN_INTERVAL:-1h}
-      PROBE_CONCURRENCY: ${PROBE_CONCURRENCY:-2}
-      IMDB_REFRESH: ${IMDB_REFRESH:-168h}
-      TZ: ${TZ:-UTC}
-    volumes:
-      - ${LIBRARY_PATH:?set in .env}:/library:ro
-      - moviestats-data:/data
-    user: "${PUID:-1000}:${PGID:-1000}"
-volumes:
-  moviestats-data:
-```
-`deploy/.env.example` documents each variable. README covers: copy
-`compose.yaml` + `.env` to the NAS, `docker compose up -d --build`,
-`docker compose build --pull --no-cache && docker compose up -d` to update,
-`tailscale serve --bg 8080` for HTTPS on the tailnet, where the data lives,
-how PUID/PGID must be able to read the library.
+`deploy/compose.yaml` has no `environment:` block and no `${VAR}`
+substitutions — the install is one file with three editable literals, each
+commented: the library bind mount (`/volume1/Media/movies:/library:ro`),
+`user: "1026:100"`, `ports: ["8080:8080"]`, plus the build context
+`https://github.com/python2121/movie-stats.git#feat/server:server` (switch to
+`main` after the merge). The TMDB key and scan settings are entered in the
+UI (§7.1). There is no `.env`.
 
-Config env vars (all read in `internal/config`): `TMDB_API_KEY` (v3 key or
-v4 bearer token — pick by length like the Mac), `LIBRARY_PATH` (default
-`/library`), `DATA_PATH` (default `/data`), `PORT` (8080), `SCAN_INTERVAL`,
-`PROBE_CONCURRENCY`, `IMDB_REFRESH`, `FFPROBE_PATH` (default `ffprobe` on
-PATH), `LOG_LEVEL`.
+Config env vars (all read in `internal/config`, all optional): `LIBRARY_PATH`
+(default `/library`), `DATA_PATH` (`/data`), `PORT` (8080), `FFPROBE_PATH`
+(`ffprobe` on PATH), `LOG_LEVEL`; the image presets the first four. The
+seeds `TMDB_API_KEY`, `SCAN_INTERVAL`, `PROBE_CONCURRENCY`, `IMDB_REFRESH`
+are described in §7.1.
 
 Implemented deviations (Builder A): the build stage takes `ARG VERSION`
 (default `dev`) instead of `git describe` — the golang image has no git and a
 subdirectory build context has no `.git`, so `git describe` would always have
 produced `dev`; unstamped builds fall back to `dev-<asset hash>` (§7.1). The
 runtime stage creates `/data` world-writable so the named volume works for any
-`PUID`/`PGID`, sets `LIBRARY_PATH`/`DATA_PATH`/`PORT`/`FFPROBE_PATH` defaults,
-and gives the healthcheck an interval/start period. compose also passes
-`LOG_LEVEL`. `go.mod` says `go 1.23.0` (what `go mod tidy` writes);
+compose `user:`, sets `LIBRARY_PATH`/`DATA_PATH`/`PORT`/`FFPROBE_PATH`
+defaults, and gives the healthcheck an interval/start period. `go.mod` says `go 1.23.0` (what `go mod tidy` writes);
 `modernc.org/sqlite` is pinned at v1.38.2, the newest that still builds with
 Go 1.23 (later releases need 1.24–1.26).
 

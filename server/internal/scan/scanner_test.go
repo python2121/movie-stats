@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -100,7 +101,7 @@ func setup(t *testing.T) (string, *store.Store, *Scanner, *stubProber, *stubTMDB
 	t.Cleanup(func() { st.Close() })
 	p, tm, im := &stubProber{}, &stubTMDB{}, &stubIMDb{}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	sc := New(st, p, tm, im, Options{Root: root, Interval: time.Hour, ProbeConcurrency: 2, IMDbRefresh: 168 * time.Hour, Log: log})
+	sc := New(st, p, tm, im, Options{Root: root, Tunables: Fixed(Tunables{Interval: time.Hour, ProbeConcurrency: 2, IMDbRefresh: 168 * time.Hour}), Log: log})
 	return root, st, sc, p, tm, im
 }
 
@@ -384,5 +385,89 @@ func TestUnreadableSubfolderKeepsRows(t *testing.T) {
 	extrasNow, _ := st.Extras(ctx)
 	if len(files) != 3 || len(subsNow) != 0 || len(extrasNow) != 2 {
 		t.Errorf("deleted folder not swept: files %d subs %d extras %d", len(files), len(subsNow), len(extrasNow))
+	}
+}
+
+type concurrencyProber struct {
+	stubProber
+	inflight, peak atomic.Int32
+}
+
+func (p *concurrencyProber) Probe(ctx context.Context, path string) (*probe.Info, error) {
+	n := p.inflight.Add(1)
+	defer p.inflight.Add(-1)
+	for {
+		old := p.peak.Load()
+		if n <= old || p.peak.CompareAndSwap(old, n) {
+			break
+		}
+	}
+	time.Sleep(50 * time.Millisecond)
+	return p.stubProber.Probe(ctx, path)
+}
+
+func TestPassReadsCurrentTunables(t *testing.T) {
+	root, _, sc, _, _, _ := setup(t)
+	var mu sync.Mutex
+	tun := Tunables{Interval: time.Hour, ProbeConcurrency: 1, IMDbRefresh: 168 * time.Hour}
+	sc.opt.Tunables = func() Tunables { mu.Lock(); defer mu.Unlock(); return tun }
+	cp := &concurrencyProber{}
+	sc.probe = cp
+	ctx := context.Background()
+	if err := sc.ScanOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := cp.peak.Load(); got != 1 {
+		t.Errorf("concurrency 1 peaked at %d", got)
+	}
+
+	mu.Lock()
+	tun.ProbeConcurrency = 3
+	mu.Unlock()
+	cp.peak.Store(0)
+	makeTree(t, root, "A.2001.mkv", "B.2002.mkv", "C.2003.mkv", "D.2004.mkv")
+	if err := sc.ScanOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := cp.peak.Load(); got < 2 || got > 3 {
+		t.Errorf("concurrency 3 peaked at %d", got)
+	}
+}
+
+func TestRearmAppliesNewInterval(t *testing.T) {
+	_, _, sc, _, _, _ := setup(t)
+	var mu sync.Mutex
+	interval := time.Hour
+	sc.opt.Tunables = func() Tunables {
+		mu.Lock()
+		defer mu.Unlock()
+		return Tunables{Interval: interval, ProbeConcurrency: 2, IMDbRefresh: 168 * time.Hour}
+	}
+	var passes atomic.Int32
+	sc.log = slog.New(countingLog{slog.NewTextHandler(io.Discard, nil), &passes})
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { sc.Run(ctx); close(done) }()
+	defer func() { cancel(); <-done }()
+	waitFor := func(n int32) bool {
+		deadline := time.Now().Add(5 * time.Second)
+		for passes.Load() < n && time.Now().Before(deadline) {
+			time.Sleep(5 * time.Millisecond)
+		}
+		return passes.Load() >= n
+	}
+	if !waitFor(1) {
+		t.Fatal("startup pass never ran")
+	}
+	time.Sleep(100 * time.Millisecond)
+	if passes.Load() != 1 {
+		t.Fatalf("a 1h interval ran %d passes", passes.Load())
+	}
+	mu.Lock()
+	interval = 20 * time.Millisecond
+	mu.Unlock()
+	sc.Rearm()
+	if !waitFor(3) {
+		t.Errorf("rearmed 20ms interval ran %d passes", passes.Load())
 	}
 }

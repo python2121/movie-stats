@@ -20,6 +20,7 @@ import (
 	"github.com/python2121/movie-stats/server/internal/imdb"
 	"github.com/python2121/movie-stats/server/internal/probe"
 	"github.com/python2121/movie-stats/server/internal/scan"
+	"github.com/python2121/movie-stats/server/internal/settings"
 	"github.com/python2121/movie-stats/server/internal/store"
 	"github.com/python2121/movie-stats/server/internal/tmdb"
 )
@@ -54,26 +55,32 @@ func run() error {
 	}
 	defer st.Close()
 
-	tm := tmdb.New(cfg.TMDBAPIKey)
+	prefs, err := settings.Open(ctx, st, cfg.Seeds, log)
+	if err != nil {
+		return err
+	}
+	tm := tmdb.NewDynamic(prefs.TMDBKey)
 	if !tm.Configured() {
-		log.Warn("TMDB_API_KEY not set: files matched by {tmdb-N} only, no metadata")
+		log.Warn("no TMDB key yet (add it in Settings): files matched by {tmdb-N} only, no metadata")
 	}
 	sc := scan.New(st, probe.FFprobe{Path: cfg.FFprobePath}, tm, imdb.New(), scan.Options{
-		Root:             cfg.LibraryPath,
-		Interval:         cfg.ScanInterval,
-		ProbeConcurrency: cfg.ProbeConcurrency,
-		IMDbRefresh:      cfg.IMDbRefresh,
-		Log:              log,
+		Root: cfg.LibraryPath,
+		Tunables: func() scan.Tunables {
+			p := prefs.Get()
+			return scan.Tunables{Interval: p.ScanInterval, ProbeConcurrency: p.ProbeConcurrency, IMDbRefresh: p.IMDbRefresh}
+		},
+		Log: log,
 	})
 
 	srv := &http.Server{
 		Addr: ":" + strconv.Itoa(cfg.Port),
 		Handler: api.New(st, sc, api.Options{
-			LibraryRoot:    cfg.LibraryPath,
-			TMDBConfigured: tm.Configured(),
-			Version:        version,
-			Web:            web,
-			Log:            log,
+			LibraryRoot: cfg.LibraryPath,
+			Settings:    prefs,
+			TMDB:        tm,
+			Version:     version,
+			Web:         web,
+			Log:         log,
 		}).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,

@@ -170,6 +170,9 @@ h1, h2, h3, p { margin: 0; }
   padding: 10px 12px;
   font-size: 14px;
 }
+.banner.dismissable { display: flex; align-items: center; gap: 10px; }
+.banner.dismissable > a { flex: 1; color: inherit; }
+.banner.dismissable > button { border: 0; background: transparent; font-size: 18px; line-height: 1; padding: 4px 6px; color: var(--text-2); }
 
 .group {
   background: var(--surface);
@@ -376,6 +379,7 @@ a.cell:active, button.cell:active { background: var(--fill); }
 
 .tracks { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-2); }
 .error-text { color: var(--danger); }
+.ok-text { color: var(--ok); }
 
 /* Insights */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -406,6 +410,8 @@ a.cell:active, button.cell:active { background: var(--fill); }
   text-align: right;
 }
 .field .icon-btn { border: 0; background: var(--fill); border-radius: 8px; padding: 4px 8px; font-size: 13px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn-row + .small:not(:empty) { margin-top: 8px; }
 .notes { display: grid; gap: 6px; font-size: 13px; color: var(--text-2); margin: -10px 4px 0; }
 
 .empty { text-align: center; color: var(--text-2); padding: 48px 24px; display: grid; gap: 12px; justify-items: center; }

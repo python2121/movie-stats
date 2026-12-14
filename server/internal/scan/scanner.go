@@ -36,14 +36,21 @@ type IMDb interface {
 	Fetch(ctx context.Context, keep map[string]bool) (map[string]store.Rating, error)
 }
 
-type Options struct {
-	Root             string
+// Tunables are the user-editable knobs, read at the start of every pass.
+type Tunables struct {
 	Interval         time.Duration
 	ProbeConcurrency int
 	IMDbRefresh      time.Duration
-	Log              *slog.Logger
-	Now              func() time.Time
 }
+
+type Options struct {
+	Root     string
+	Tunables func() Tunables
+	Log      *slog.Logger
+	Now      func() time.Time
+}
+
+func Fixed(t Tunables) func() Tunables { return func() Tunables { return t } }
 
 const (
 	detailsMaxAge = 30 * 24 * time.Hour
@@ -67,6 +74,7 @@ type Scanner struct {
 	log   *slog.Logger
 
 	trigger chan struct{}
+	rearm   chan struct{}
 	mu      sync.Mutex
 	running bool
 	pending bool
@@ -80,10 +88,29 @@ func New(st *store.Store, p Prober, t TMDB, i IMDb, opt Options) *Scanner {
 	if opt.Now == nil {
 		opt.Now = time.Now
 	}
-	if opt.ProbeConcurrency < 1 {
-		opt.ProbeConcurrency = 1
+	if opt.Tunables == nil {
+		opt.Tunables = Fixed(Tunables{Interval: time.Hour, ProbeConcurrency: 2, IMDbRefresh: 168 * time.Hour})
 	}
-	return &Scanner{st: st, probe: p, tmdb: t, imdb: i, opt: opt, log: opt.Log, trigger: make(chan struct{}, 1)}
+	return &Scanner{st: st, probe: p, tmdb: t, imdb: i, opt: opt, log: opt.Log,
+		trigger: make(chan struct{}, 1), rearm: make(chan struct{}, 1)}
+}
+
+func (s *Scanner) tunables() Tunables {
+	t := s.opt.Tunables()
+	if t.Interval <= 0 {
+		t.Interval = time.Hour
+	}
+	t.ProbeConcurrency = max(t.ProbeConcurrency, 1)
+	return t
+}
+
+// Rearm re-reads the scan interval and restarts the timer from the end of
+// the last pass, so a shorter interval can fire immediately.
+func (s *Scanner) Rearm() {
+	select {
+	case s.rearm <- struct{}{}:
+	default:
+	}
 }
 
 // Trigger requests a scan. A request made while one runs is folded into a
@@ -107,12 +134,25 @@ func (s *Scanner) Status() Status {
 // Run scans at start, every Interval, and on Trigger, until ctx ends.
 func (s *Scanner) Run(ctx context.Context) {
 	s.Trigger()
-	timer := time.NewTimer(s.opt.Interval)
+	timer := time.NewTimer(s.tunables().Interval)
 	defer timer.Stop()
+	lastEnd := time.Now()
+	reset := func(d time.Duration) {
+		if !timer.Stop() {
+			select {
+			case <-timer.C:
+			default:
+			}
+		}
+		timer.Reset(max(d, 0))
+	}
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case <-s.rearm:
+			reset(time.Until(lastEnd.Add(s.tunables().Interval)))
+			continue
 		case <-s.trigger:
 		case <-timer.C:
 		}
@@ -137,13 +177,8 @@ func (s *Scanner) Run(ctx context.Context) {
 		default:
 			s.log.Info("scan finished", "took", time.Since(start).Round(time.Millisecond))
 		}
-		if !timer.Stop() {
-			select {
-			case <-timer.C:
-			default:
-			}
-		}
-		timer.Reset(s.opt.Interval)
+		lastEnd = time.Now()
+		reset(s.tunables().Interval)
 	}
 }
 
@@ -151,6 +186,7 @@ func (s *Scanner) now() float64 { return float64(s.opt.Now().UnixNano()) / 1e9 }
 
 // ScanOnce runs the full pipeline once.
 func (s *Scanner) ScanOnce(ctx context.Context) error {
+	tun := s.tunables()
 	walked, err := Walk(ctx, s.opt.Root, s.log)
 	if err != nil {
 		return fmt.Errorf("walk %s: %w", s.opt.Root, err)
@@ -189,10 +225,10 @@ func (s *Scanner) ScanOnce(ctx context.Context) error {
 	if err := s.fetchDetails(ctx); err != nil {
 		return err
 	}
-	if err := s.probeAll(ctx); err != nil {
+	if err := s.probeAll(ctx, tun.ProbeConcurrency); err != nil {
 		return err
 	}
-	if err := s.refreshIMDb(ctx); err != nil {
+	if err := s.refreshIMDb(ctx, tun.IMDbRefresh); err != nil {
 		return err
 	}
 	return s.st.SetMeta(ctx, MetaLastScanAt, strconv.FormatFloat(s.now(), 'f', 3, 64))
@@ -307,7 +343,7 @@ func (s *Scanner) fetchDetails(ctx context.Context) error {
 	return nil
 }
 
-func (s *Scanner) probeAll(ctx context.Context) error {
+func (s *Scanner) probeAll(ctx context.Context, workers int) error {
 	if s.probe == nil {
 		return nil
 	}
@@ -315,11 +351,11 @@ func (s *Scanner) probeAll(ctx context.Context) error {
 	if err != nil || len(pending) == 0 {
 		return err
 	}
-	s.log.Info("probing", "files", len(pending), "workers", s.opt.ProbeConcurrency)
+	s.log.Info("probing", "files", len(pending), "workers", workers)
 	jobs := make(chan store.File)
-	errs := make(chan error, s.opt.ProbeConcurrency)
+	errs := make(chan error, workers)
 	var wg sync.WaitGroup
-	for range s.opt.ProbeConcurrency {
+	for range workers {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -372,7 +408,7 @@ feed:
 	return ctx.Err()
 }
 
-func (s *Scanner) refreshIMDb(ctx context.Context) error {
+func (s *Scanner) refreshIMDb(ctx context.Context, refresh time.Duration) error {
 	if s.imdb == nil {
 		return nil
 	}
@@ -385,7 +421,7 @@ func (s *Scanner) refreshIMDb(ctx context.Context) error {
 		return err
 	}
 	now := s.now()
-	due := last == nil || now-*last > s.opt.IMDbRefresh.Seconds()
+	due := last == nil || now-*last > refresh.Seconds()
 	if !due && now-*last > imdbMinGap.Seconds() {
 		missing, err := s.st.MissingRatingsCount(ctx)
 		if err != nil {

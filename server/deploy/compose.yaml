@@ -1,21 +1,22 @@
+# Movie Stats server. No .env and no environment variables: the TMDB key and
+# scan settings are entered in the web UI (Settings) and stored in the
+# server's database in the moviestats-data volume. Edit the literals below
+# if your NAS differs, then: sudo docker compose up -d --build
 services:
   moviestats:
     build:
-      context: https://github.com/python2121/movie-stats.git#${GIT_REF:-main}:server
+      # Built straight from GitHub. Change feat/server to main after the merge.
+      context: https://github.com/python2121/movie-stats.git#feat/server:server
       dockerfile: deploy/Dockerfile
     image: moviestats-server:local
     restart: unless-stopped
-    ports: ["${PORT:-8080}:8080"]
-    environment:
-      TMDB_API_KEY: ${TMDB_API_KEY:?set in .env}
-      SCAN_INTERVAL: ${SCAN_INTERVAL:-1h}
-      PROBE_CONCURRENCY: ${PROBE_CONCURRENCY:-2}
-      IMDB_REFRESH: ${IMDB_REFRESH:-168h}
-      LOG_LEVEL: ${LOG_LEVEL:-info}
-      TZ: ${TZ:-UTC}
+    # host:container — change the left number to use another host port.
+    ports: ["8080:8080"]
+    # uid:gid that can read the library; `id <user>` over SSH (DSM's first user is usually 1026:100).
+    user: "1026:100"
     volumes:
-      - ${LIBRARY_PATH:?set in .env}:/library:ro
+      # The library's path on the NAS (left side), mounted read-only.
+      - /volume1/Media/movies:/library:ro
       - moviestats-data:/data
-    user: "${PUID:-1000}:${PGID:-1000}"
 volumes:
   moviestats-data:

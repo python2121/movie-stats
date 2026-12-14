@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS subtitle_files (rel_path TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS extras (rel_path TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS user_state (tmdb_id INTEGER PRIMARY KEY, watched_at REAL, personal_rating INTEGER);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `
 
 // columns is the additive migration list: a column missing from an existing
@@ -192,6 +193,36 @@ func (s *Store) SetMeta(ctx context.Context, key, value string) error {
 	_, err := s.db.ExecContext(ctx, `INSERT INTO meta(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, value)
 	s.bump()
 	return err
+}
+
+// Settings returns every stored setting. A present key with an empty value
+// was cleared on purpose and must not be re-seeded.
+func (s *Store) Settings(ctx context.Context) (map[string]string, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT key, value FROM settings")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			return nil, err
+		}
+		out[k] = v
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) SetSettings(ctx context.Context, kv map[string]string) error {
+	return s.withTx(ctx, func(tx *sql.Tx) error {
+		for k, v := range kv {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, k, v); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (s *Store) withTx(ctx context.Context, fn func(*sql.Tx) error) error {

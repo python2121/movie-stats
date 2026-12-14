@@ -2,6 +2,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"io/fs"
 	"log/slog"
@@ -12,20 +13,27 @@ import (
 
 	"github.com/python2121/movie-stats/server/internal/rows"
 	"github.com/python2121/movie-stats/server/internal/scan"
+	"github.com/python2121/movie-stats/server/internal/settings"
 	"github.com/python2121/movie-stats/server/internal/store"
 )
 
 type Scanner interface {
 	Trigger()
+	Rearm()
 	Status() scan.Status
 }
 
+type TMDBTester interface {
+	Test(ctx context.Context, key string) error
+}
+
 type Options struct {
-	LibraryRoot    string
-	TMDBConfigured bool
-	Version        string
-	Web            fs.FS // nil disables static serving
-	Log            *slog.Logger
+	LibraryRoot string
+	Settings    *settings.Service // nil disables the settings endpoints
+	TMDB        TMDBTester
+	Version     string
+	Web         fs.FS // nil disables static serving
+	Log         *slog.Logger
 }
 
 type Server struct {
@@ -58,6 +66,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/scan", s.triggerScan)
 	mux.HandleFunc("GET /api/insights", s.getInsights)
 	mux.HandleFunc("GET /api/unmatched", s.getUnmatched)
+	mux.HandleFunc("GET /api/settings", s.getSettings)
+	mux.HandleFunc("PUT /api/settings", s.putSettings)
+	mux.HandleFunc("POST /api/settings/tmdb/test", s.testTMDB)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such endpoint")
 	})
@@ -161,7 +172,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	}{
 		LibraryRoot: s.opt.LibraryRoot, MovieCount: len(lib.build(rows.SortSize)), FileCount: len(lib.files),
 		UnmatchedCount: len(lib.unmatched()), LastScanAt: parseUnix(last), Scanning: st.Scanning, LastError: lastErr,
-		Probe: probe{probed, total}, IMDbUpdatedAt: isoTime(imdbAt), TMDBConfigured: s.opt.TMDBConfigured,
+		Probe: probe{probed, total}, IMDbUpdatedAt: isoTime(imdbAt), TMDBConfigured: s.tmdbConfigured(),
 		Version: s.opt.Version,
 	})
 }

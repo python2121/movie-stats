@@ -2,6 +2,8 @@
 // fixtures.json (mutations live in memory). Not embedded in the binary.
 //   node server/web/dev/serve.mjs            → http://localhost:8081
 //   PORT=9000 EMPTY=1 DELAY=600 node …       → empty library, slow API
+//   NOKEY=1 node …                           → no TMDB key saved yet
+// A test key of "good" passes; anything else is rejected.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -12,6 +14,28 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
 const fx = JSON.parse(readFileSync(join(here, 'fixtures.json'), 'utf8'));
 if (process.env.EMPTY) Object.assign(fx, { movies: [], details: {}, unmatched: [], insights: {}, status: { ...fx.status, movieCount: 0, fileCount: 0, unmatchedCount: 0, lastScanAt: null, imdbUpdatedAt: null, probe: { done: 0, total: 0 } } });
+if (process.env.NOKEY) {
+  Object.assign(fx.settings, { tmdbKeySet: false, tmdbKeyHint: null });
+  fx.status.tmdbConfigured = false;
+}
+const DURATION = /^(\d+)(m|h)$/;
+const minutes = v => { const m = DURATION.exec(v ?? ''); return m ? Number(m[1]) * (m[2] === 'h' ? 60 : 1) : NaN; };
+let tmdbKey = fx.settings.tmdbKeySet ? 'storedkey-ab08' : '';
+
+function putSettings(b) {
+  if (!b || typeof b !== 'object') return [400, { error: 'invalid JSON body' }];
+  if (b.scanInterval !== undefined && !(minutes(b.scanInterval) >= 1)) return [400, { error: `scanInterval: want a duration ≥ 1m, got "${b.scanInterval}"` }];
+  if (b.imdbRefresh !== undefined && !(minutes(b.imdbRefresh) >= 60)) return [400, { error: `imdbRefresh: want a duration ≥ 1h, got "${b.imdbRefresh}"` }];
+  if (b.probeConcurrency !== undefined && !(Number.isInteger(b.probeConcurrency) && b.probeConcurrency >= 1 && b.probeConcurrency <= 8)) return [400, { error: `probeConcurrency: want 1–8, got ${b.probeConcurrency}` }];
+  const hadKey = !!tmdbKey;
+  if (typeof b.tmdbApiKey === 'string') tmdbKey = b.tmdbApiKey.trim();
+  for (const k of ['scanInterval', 'probeConcurrency', 'imdbRefresh']) if (b[k] !== undefined) fx.settings[k] = b[k];
+  Object.assign(fx.settings, { tmdbKeySet: !!tmdbKey, tmdbKeyHint: tmdbKey ? (tmdbKey.length < 8 ? '…' : '…' + tmdbKey.slice(-4)) : null });
+  fx.status.tmdbConfigured = !!tmdbKey;
+  if (!hadKey && tmdbKey) scan();
+  return [200, fx.settings];
+}
+
 const PORT = Number(process.env.PORT || 8081);
 const DELAY = Number(process.env.DELAY || 0);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
@@ -70,6 +94,13 @@ async function apiRoute(req, res, url) {
   if (req.method === 'GET' && p === '/insights') return send(res, 200, fx.insights);
   if (req.method === 'GET' && p === '/unmatched') return send(res, 200, fx.unmatched);
   if (req.method === 'POST' && p === '/scan') { scan(); return send(res, 202, { scanning: true }); }
+  if (req.method === 'GET' && p === '/settings') return send(res, 200, fx.settings);
+  if (req.method === 'PUT' && p === '/settings') return send(res, ...putSettings(await body(req)));
+  if (req.method === 'POST' && p === '/settings/tmdb/test') {
+    const key = (await body(req))?.tmdbApiKey?.trim() || tmdbKey;
+    if (!key) return send(res, 200, { ok: false, error: 'No key entered and none is saved.' });
+    return send(res, 200, key === 'good' || key === tmdbKey ? { ok: true, error: null } : { ok: false, error: 'TMDB rejected the key.' });
+  }
   if (req.method === 'GET' && p === '/movies') {
     const out = list(url.searchParams);
     return out ? send(res, 200, out) : send(res, 400, { error: `unknown sort “${url.searchParams.get('sort')}”` });
@@ -92,7 +123,7 @@ async function apiRoute(req, res, url) {
       return send(res, 200, summary);
     }
   }
-  send(res, req.method === 'GET' || req.method === 'POST' ? 404 : 405, { error: `no route for ${req.method} ${url.pathname}` });
+  send(res, ['GET', 'POST', 'PUT'].includes(req.method) ? 404 : 405, { error: `no route for ${req.method} ${url.pathname}` });
 }
 
 createServer(async (req, res) => {

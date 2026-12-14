@@ -1,4 +1,6 @@
-// Package config reads the server's environment.
+// Package config reads the server's environment. Nothing is required: the
+// Docker image presets the paths, and everything a user edits lives in the
+// database (internal/settings). The optional setting variables only seed it.
 package config
 
 import (
@@ -7,19 +9,17 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"time"
+
+	"github.com/python2121/movie-stats/server/internal/settings"
 )
 
 type Config struct {
-	TMDBAPIKey       string
-	LibraryPath      string
-	DataPath         string
-	Port             int
-	ScanInterval     time.Duration
-	ProbeConcurrency int
-	IMDbRefresh      time.Duration
-	FFprobePath      string
-	LogLevel         slog.Level
+	LibraryPath string
+	DataPath    string
+	Port        int
+	FFprobePath string
+	LogLevel    slog.Level
+	Seeds       settings.Seeds
 }
 
 func Load(getenv func(string) string) (Config, error) {
@@ -30,10 +30,15 @@ func Load(getenv func(string) string) (Config, error) {
 		return def
 	}
 	c := Config{
-		TMDBAPIKey:  strings.TrimSpace(getenv("TMDB_API_KEY")),
 		LibraryPath: strings.TrimRight(get("LIBRARY_PATH", "/library"), "/"),
 		DataPath:    get("DATA_PATH", "/data"),
 		FFprobePath: get("FFPROBE_PATH", "ffprobe"),
+		Seeds: settings.Seeds{
+			settings.KeyTMDBAPIKey:       getenv("TMDB_API_KEY"),
+			settings.KeyScanInterval:     getenv("SCAN_INTERVAL"),
+			settings.KeyProbeConcurrency: getenv("PROBE_CONCURRENCY"),
+			settings.KeyIMDbRefresh:      getenv("IMDB_REFRESH"),
+		},
 	}
 	if c.LibraryPath == "" {
 		c.LibraryPath = "/"
@@ -41,15 +46,6 @@ func Load(getenv func(string) string) (Config, error) {
 	var err error
 	if c.Port, err = strconv.Atoi(get("PORT", "8080")); err != nil || c.Port <= 0 || c.Port > 65535 {
 		return c, fmt.Errorf("PORT: invalid value %q", get("PORT", ""))
-	}
-	if c.ScanInterval, err = time.ParseDuration(get("SCAN_INTERVAL", "1h")); err != nil || c.ScanInterval < time.Minute {
-		return c, fmt.Errorf("SCAN_INTERVAL: want a duration ≥ 1m, got %q", get("SCAN_INTERVAL", ""))
-	}
-	if c.ProbeConcurrency, err = strconv.Atoi(get("PROBE_CONCURRENCY", "2")); err != nil || c.ProbeConcurrency < 1 || c.ProbeConcurrency > 32 {
-		return c, fmt.Errorf("PROBE_CONCURRENCY: want 1–32, got %q", get("PROBE_CONCURRENCY", ""))
-	}
-	if c.IMDbRefresh, err = time.ParseDuration(get("IMDB_REFRESH", "168h")); err != nil || c.IMDbRefresh < time.Hour {
-		return c, fmt.Errorf("IMDB_REFRESH: want a duration ≥ 1h, got %q", get("IMDB_REFRESH", ""))
 	}
 	if err := c.LogLevel.UnmarshalText([]byte(get("LOG_LEVEL", "info"))); err != nil {
 		return c, fmt.Errorf("LOG_LEVEL: %w", err)

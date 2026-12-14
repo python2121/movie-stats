@@ -58,3 +58,6 @@ export const setRating = (id, rating) => api(`/movies/${encodeURIComponent(id)}/
 export const startScan = () => api('/scan', { method: 'POST' });
 export const getInsights = opts => api('/insights', opts);
 export const getUnmatched = opts => api('/unmatched', opts);
+export const getSettings = opts => api('/settings', opts);
+export const putSettings = body => api('/settings', { method: 'PUT', body });
+export const testTMDBKey = tmdbApiKey => api('/settings/tmdb/test', { method: 'POST', body: tmdbApiKey ? { tmdbApiKey } : {} });

@@ -8,15 +8,9 @@ the design and the API contract.
 
 ## Deploy (Synology)
 
-Docker builds the image straight from GitHub, so the NAS only needs two files:
-`compose.yaml` and `.env`. Keep them in a folder on the data volume — the
-`docker` shared folder is the DSM convention and is what Container Manager
-expects. Synology has no conventional home directory, so every path below is
-absolute.
-
-**Until the `feat/server` branch is merged, the server only exists on that
-branch**: fetch the files from it and keep `GIT_REF=feat/server` in `.env`
-(the example already says so). After the merge, switch both to `main`.
+Docker builds the image straight from GitHub, so the NAS needs exactly one
+file, `compose.yaml`, and no `.env` or environment variables. The TMDB key
+and scan settings are entered in the web UI afterwards.
 
 Over SSH, as a user in the `administrators` group:
 
@@ -25,33 +19,36 @@ REF=feat/server               # main once merged
 DIR=/volume1/docker/moviestats
 sudo mkdir -p $DIR && sudo chown $(id -u):$(id -g) $DIR && cd $DIR
 curl -fsSLO https://raw.githubusercontent.com/python2121/movie-stats/$REF/server/deploy/compose.yaml
-curl -fsSL -o .env https://raw.githubusercontent.com/python2121/movie-stats/$REF/server/deploy/.env.example
-vi .env                       # TMDB_API_KEY, LIBRARY_PATH, PUID/PGID — see below
+vi compose.yaml               # only if a literal below differs on your NAS
 sudo docker compose up -d --build
-sudo docker compose logs -f   # first scan: walk, TMDB lookups, then ffprobe
 ```
 
-Filling in `.env` on Synology:
+`compose.yaml` has three literals, each with a comment above it:
 
-- `LIBRARY_PATH` is the library's path **on the NAS**, not the Mac's mount.
-  Shared folders live under `/volume<N>/<share>`; the Mac mounts the share
-  `Media` and the movies sit in `movies` inside it, so on a single-volume
-  unit that is `/volume1/Media/movies`. Confirm with `ls /volume1/Media/movies`
-  (or `/volume2/...` if the share lives on a second volume — Control Panel →
-  Shared Folder shows which).
-- `PUID` / `PGID`: run `id <your user>` over SSH. DSM's first user is usually
-  `1026:100`, not `1000:1000`. The user needs read access to the `Media` share.
-- `TMDB_API_KEY`: the same key the Mac app has in Settings.
+- **Library mount** `/volume1/Media/movies:/library:ro` — the left side is
+  the library's path **on the NAS**, not the Mac's mount. Shared folders live
+  under `/volume<N>/<share>`; check with `ls /volume1/Media/movies` (Control
+  Panel → Shared Folder shows which volume a share is on).
+- **`user: "1026:100"`** — a uid:gid that can read the library. Run
+  `id <your user>` over SSH; DSM's first user is usually `1026:100`.
+- **`ports: ["8080:8080"]`** — change the left number for another host port.
 
-The folder you chose is also what Container Manager's **Project** feature
-takes (Project → Create → set the path to `/volume1/docker/moviestats`; it
-reads `compose.yaml` and `.env` from there), if you'd rather manage it from
-the DSM UI than SSH. Either way, `.env` is the only place the TMDB key is
-stored; it is never committed (`.env` is gitignored).
+The build context points at the `feat/server` branch; change it to `main`
+once the branch is merged.
 
-Open `http://<nas>:8080`. The first scan probes every file with ffprobe
-(`PROBE_CONCURRENCY` at a time) and can take a while on a large library; the
-UI is usable immediately and fills in as it goes (Settings shows progress).
+Then open `http://<nas>:8080`, go to **Settings**, paste your TMDB key (the
+same v3 key or v4 read-access token the Mac app uses; themoviedb.org →
+Settings → API), press **Test**, then **Save Key**. Saving the first key
+starts a scan. The key is stored in the server's own database inside the
+`moviestats-data` volume; the API only ever shows its last four characters.
+Until a key is saved, only `{tmdb-N}`-tagged files are matched and nothing
+gets metadata, and the Library shows a banner pointing at Settings.
+
+The first scan probes every file with ffprobe and can take a while on a large
+library; the UI is usable immediately and fills in as it goes (Settings shows
+progress, `sudo docker compose logs -f` shows detail). The same folder works
+with Container Manager's **Project** feature (Project → Create, path
+`/volume1/docker/moviestats`) if you'd rather use the DSM UI than SSH.
 
 ### If the build can't fetch the context
 
@@ -75,44 +72,45 @@ to build from it:
 ```
 
 To update, re-run the `curl | tar` (it overwrites in place) and then the
-build command below. `GIT_REF` is ignored with a local context.
+build command below.
 
 ## Update
 
 ```sh
-docker compose build --pull --no-cache && docker compose up -d
+sudo docker compose build --pull --no-cache && sudo docker compose up -d
 ```
 
-`GIT_REF` in `.env` picks the branch, tag or commit to build (`feat/server`
-until the branch is merged, then `main`). The database survives updates (it
-lives in the `moviestats-data` volume).
+The branch in `compose.yaml`'s build context picks what gets built
+(`feat/server` until the branch is merged, then `main`). The database —
+settings and TMDB key included — survives updates (it lives in the
+`moviestats-data` volume).
 
-## Configuration
+## Settings
 
-All set in `.env` (see `deploy/.env.example`):
+Set in the web UI (Settings) and stored in the database:
 
-| Variable            | Default   | Meaning |
-|---------------------|-----------|---------|
-| `TMDB_API_KEY`      | required  | TMDB v3 key or v4 read-access token. Without it only `{tmdb-N}`-tagged files are matched, and nothing gets metadata. |
-| `LIBRARY_PATH`      | required  | Host path of the library, mounted read-only at `/library`. |
-| `PORT`              | `8080`    | Host port. |
-| `PUID` / `PGID`     | `1000`    | User/group the container runs as; `id <user>` on the NAS (Synology: usually `1026:100`). |
-| `SCAN_INTERVAL`     | `1h`      | Rescan period (≥ 1m). "Rescan now" in Settings triggers one immediately. |
-| `PROBE_CONCURRENCY` | `2`       | Parallel ffprobe processes. |
-| `IMDB_REFRESH`      | `168h`    | IMDb ratings refresh period (≥ 1h). |
-| `LOG_LEVEL`         | `info`    | `debug`, `info`, `warn`, `error`. |
-| `TZ`                | `UTC`     | Log time zone. |
-| `GIT_REF`           | `main`    | Branch, tag or commit to build. `feat/server` until merged. |
+| Setting            | Default | Meaning |
+|--------------------|---------|---------|
+| TMDB API key       | none    | TMDB v3 key or v4 read-access token. Without it only `{tmdb-N}`-tagged files are matched, and nothing gets metadata. |
+| Rescan every       | 1 hour  | Rescan period. "Rescan Now" triggers one immediately. A change re-arms the timer. |
+| ffprobe workers    | 2       | Parallel ffprobe processes (1–8); applies from the next scan. |
+| IMDb ratings       | weekly  | IMDb ratings refresh period. |
 
-Inside the container `DATA_PATH` (`/data`), `FFPROBE_PATH` and
-`LIBRARY_PATH` (`/library`) are preset; override them only when running the
-binary outside Docker.
+**Advanced.** The environment variables `TMDB_API_KEY`, `SCAN_INTERVAL`
+(Go duration, ≥ 1m), `PROBE_CONCURRENCY` (1–8) and `IMDB_REFRESH` (≥ 1h)
+still work, but only as one-time seeds: each is copied into the database on
+startup if the database has no value for it yet, and is ignored from then on
+(an invalid seed is logged and skipped). A key removed in Settings stays
+removed. `LOG_LEVEL` (`debug`/`info`/`warn`/`error`, default `info`) and
+`TZ` are read directly. Inside the container `LIBRARY_PATH` (`/library`),
+`DATA_PATH` (`/data`), `PORT` (`8080`) and `FFPROBE_PATH` are preset by the
+image; override them only when running the binary outside Docker.
 
-## PUID / PGID
+## Library permissions
 
-The container user must be able to **read** every file and folder under
-`LIBRARY_PATH`. Find the right ids with `id <user>` over SSH (on Synology the
-first admin is usually `1026:100`; on Unraid `99:100`). If files show up as
+The container user (compose's `user:`) must be able to **read** every file
+and folder under the library mount. Find the right ids with `id <user>` over
+SSH (on Synology the first admin is usually `1026:100`; on Unraid `99:100`). If files show up as
 unreadable or the first scan reports a permission error in the logs, the ids
 are wrong. Hidden files, symlinks, `@eaDir`, `#recycle` and `#snapshot` are
 skipped.
@@ -124,15 +122,16 @@ refused rather than emptying the library; Settings shows the error.
 
 Everything the server knows is in `/data/moviestats.sqlite` inside the
 `moviestats-data` volume: the file inventory, ffprobe results, TMDB metadata,
-the IMDb ratings the library uses, and your watched / star ratings (which are
-independent of the Mac app's). Back it up with:
+the IMDb ratings the library uses, the settings and TMDB key, and your
+watched / star ratings (which are independent of the Mac app's). Back it up
+with:
 
 ```sh
 docker compose stop && docker compose cp moviestats:/data/moviestats.sqlite . && docker compose start
 ```
 
-Deleting the volume just means a full rescan — except for watched state and
-ratings, which are lost.
+Deleting the volume means a full rescan and re-entering the TMDB key in
+Settings; watched state and ratings are lost.
 
 ## Tailscale
 
@@ -145,13 +144,13 @@ tailscale serve --bg 8080
 
 It's then at `https://<nas-name>.<tailnet>.ts.net`. Nothing is published to
 the internet. `tailscale serve` proxies to the host port, so keep the
-`ports:` mapping; to keep it off the LAN, set `PORT=127.0.0.1:8080` in `.env`.
+`ports:` mapping; to keep it off the LAN, change it to `["127.0.0.1:8080:8080"]`.
 
 ## Playback
 
 The detail page's Play button hands an `smb://` URL to VLC or Infuse on the
 phone. Set the SMB base URL (e.g. `smb://nas/Media/movies`, matching the share
-that `LIBRARY_PATH` points into), user and password in Settings; they stay in
+the library mount points into), user and password in Settings; they stay in
 the browser's local storage. The password travels inside the URL given to
 the player, and VLC keeps stream URLs in its history.
 
@@ -161,9 +160,10 @@ the player, and VLC keeps stream URLs in its history.
 cd server
 go test ./...
 LIBRARY_PATH=/path/to/test/library DATA_PATH=/tmp/moviestats \
-  FFPROBE_PATH=../Resources/ffprobe TMDB_API_KEY=… go run ./cmd/moviestats
+  FFPROBE_PATH=../Resources/ffprobe go run ./cmd/moviestats   # key: Settings
 node --test web/test/        # frontend playback tests
 ```
 
 Never point a dev run at the real library's database. The frontend has its
-own fixture server under `web/dev/`.
+own fixture server under `web/dev/` (`NOKEY=1` starts it with no TMDB key;
+the key `good` passes Test).
