@@ -198,6 +198,9 @@ a.cell:active, button.cell:active { background: var(--fill); }
   align-items: center;
   color: inherit;
   min-width: 0;
+  /* Skips layout of off-screen rows: re-attaching thousands after a search is cleared stays cheap. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 90px;
 }
 .row + .row { border-top: 0.5px solid var(--separator); }
 .row:active { background: var(--fill); }

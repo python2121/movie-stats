@@ -20,6 +20,12 @@ if (process.env.NOKEY) {
 }
 const DURATION = /^(\d+)(m|h)$/;
 const minutes = v => { const m = DURATION.exec(v ?? ''); return m ? Number(m[1]) * (m[2] === 'h' ? 60 : 1) : NaN; };
+// The Go server's summary.searchText, from what the fixtures carry.
+for (const m of fx.movies) {
+  const d = fx.details[m.id];
+  m.searchText = [...new Set([m.title, d?.originalTitle, ...(d?.files ?? []).flatMap(f => [f.filename, f.parsedTitle])]
+    .filter(Boolean).map(s => s.toLowerCase()))].join('\n');
+}
 let tmdbKey = fx.settings.tmdbKeySet ? 'storedkey-ab08' : '';
 
 function putSettings(b) {

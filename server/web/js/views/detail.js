@@ -1,7 +1,7 @@
 import { getMovie, setRating } from '../api.js';
 import * as fmt from '../format.js';
 import { back } from '../router.js';
-import { invalidate } from './filters.js';
+import { patch } from '../library-cache.js';
 import { h, chip, typeChip, isRealType, poster, cell, group, emptyState, loading } from './ui.js';
 
 let names;
@@ -86,7 +86,7 @@ function ratingsSection(m) {
     try {
       const s = await request;
       if (s) m.personalRating = s.personalRating ?? null;
-      invalidate();
+      patch(s);
       paint();
     } catch { /* toasted by api.js */ } finally {
       busy = false;

@@ -129,6 +129,15 @@ func TestListSortFilter(t *testing.T) {
 	if list[3].TMDBID != nil || list[3].Title != "Random Home Video" || *list[3].Year != 2019 {
 		t.Errorf("unmatched row %+v", list[3])
 	}
+	if got := list[1].SearchText; !strings.HasPrefix(got, "the matrix\n") || !strings.Contains(got, "\nthe matrix (1999) {tmdb-603}.mkv") {
+		t.Errorf("matched searchText %q", got)
+	}
+	if got := list[3].SearchText; got != "random.home.video.2019.mkv\nrandom home video" {
+		t.Errorf("unmatched searchText %q", got)
+	}
+	if got := list[0].SearchText; strings.Count(got, "\nheat\n") > 0 || strings.Count(got, "heat (1995) {tmdb-949}") != 2 {
+		t.Errorf("multi-file searchText %q", got)
+	}
 
 	do(t, s, "GET", "/api/movies?sort=rating", "", &list)
 	if list[0].ID != "t603" {

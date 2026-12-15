@@ -1,4 +1,4 @@
-import { h, poster, renderChunks } from './ui.js';
+import { h, poster, keyedList } from './ui.js';
 import { listView, movieHref } from './library.js';
 
 function cell(m) {
@@ -11,10 +11,7 @@ export function render(section) {
   return listView(section, {
     title: 'Posters',
     placeholder: 'Title',
-    renderList(body, movies) {
-      const grid = h('div', { class: 'poster-grid' });
-      body.replaceChildren(grid);
-      return renderChunks(grid, movies, cell, 60);
-    },
+    listClass: 'poster-grid',
+    render: keyedList(cell, 60),
   });
 }

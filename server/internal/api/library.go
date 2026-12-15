@@ -255,6 +255,7 @@ type summary struct {
 	AddedAt             *string  `json:"addedAt"`
 	PersonalRating      *int     `json:"personalRating"`
 	Bitrate             *int64   `json:"bitrate"`
+	SearchText          string   `json:"searchText"`
 }
 
 func optStr(s string, ok bool) *string {
@@ -276,6 +277,7 @@ func (l *library) summary(r rows.Row) summary {
 		IsMultiPart: r.IsMultiPart(), Edition: optStr(strings.TrimSpace(rep.Edition), true),
 		FirstRelPath: r.AllFiles[0].Path, AddedAt: isoTime(rep.FirstSeenAt),
 		PersonalRating: rep.PersonalRating, Bitrate: rep.Bitrate, Runtime: rep.RuntimeMinutes,
+		SearchText: l.searchText(r),
 	}
 	s.Title = f.ParsedTitle
 	if s.Title == "" {
@@ -297,6 +299,31 @@ func (l *library) summary(r rows.Row) summary {
 		s.VideoCodec = &v
 	}
 	return s
+}
+
+// searchText is everything `q` matches, lowercased and newline-joined so
+// the web UI can filter the cached list without a round trip; no query term
+// holds whitespace, so a term can't match across two fields.
+func (l *library) searchText(r rows.Row) string {
+	var parts []string
+	seen := map[string]bool{}
+	add := func(s string) {
+		if s = strings.ToLower(s); s != "" && !seen[s] {
+			seen[s] = true
+			parts = append(parts, s)
+		}
+	}
+	if m := l.movie(r.Representative.TMDBID); m != nil {
+		add(m.Title)
+		if m.OriginalTitle != nil {
+			add(*m.OriginalTitle)
+		}
+	}
+	for _, f := range r.AllFiles {
+		add(f.Filename)
+		add(l.files[f.Index].ParsedTitle)
+	}
+	return strings.Join(parts, "\n")
 }
 
 type track struct {

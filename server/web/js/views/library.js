@@ -1,7 +1,8 @@
 import { getStatus } from '../api.js';
 import * as fmt from '../format.js';
+import * as cache from '../library-cache.js';
 import * as filters from './filters.js';
-import { h, poster, ratingBadge, summaryChips, renderChunks, emptyState, loading } from './ui.js';
+import { h, poster, ratingBadge, summaryChips, keyedList, emptyState } from './ui.js';
 
 export const movieHref = id => '#/movie/' + encodeURIComponent(id);
 
@@ -43,14 +44,15 @@ function tmdbBanner(status) {
   return el;
 }
 
-export function listView(section, { title, placeholder, renderList, keyBanner = false }) {
+export function listView(section, { title, placeholder, listClass, render: renderList, keyBanner = false }) {
   const controls = filters.controls({ placeholder });
   const banner = h('div');
   const summary = h('div', { class: 'summary' });
-  const body = h('div');
+  const list = h('div', { class: listClass });
+  const message = h('div');
   section.append(
     h('header', { class: 'topbar' }, h('h1', { text: title }), controls.el),
-    h('div', { class: 'content' }, banner, summary, body));
+    h('div', { class: 'content' }, banner, summary, list, message));
   banner.hidden = true;
   const showBanner = s => {
     const b = keyBanner ? tmdbBanner(s) : null;
@@ -62,53 +64,72 @@ export function listView(section, { title, placeholder, renderList, keyBanner = 
   let visible = true;
   let status = null;
 
-  async function refresh() {
+  function paint() {
     const key = filters.queryKey();
     if (key === renderedKey) return;
     renderedKey = key;
-    if (!body.firstChild || body.querySelector('.empty')) body.replaceChildren(loading());
-    let movies;
-    try {
-      [movies, status] = await Promise.all([
-        filters.loadMovies(),
-        status ?? getStatus({ quiet: true }).catch(() => null),
-      ]);
-    } catch {
-      if (renderedKey === key) renderedKey = null;
-      body.replaceChildren(emptyState("Couldn't Load the Library", 'Check the connection and try again.',
-        h('button', { type: 'button', class: 'btn', text: 'Retry', onclick: refresh })));
-      return;
-    }
-    if (movies == null || key !== filters.queryKey()) return;
-    showBanner(status);
+    const movies = cache.query(filters.state);
     const total = movies.reduce((s, m) => s + (m.totalSize || 0), 0);
     const label = filters.state.q.trim() || filters.isFiltering() ? `${fmt.count(movies.length)} matching` : `${fmt.count(movies.length)} movies`;
     summary.replaceChildren(h('span', { text: `${label} · ${fmt.bytes(total)}` }), h('span', { text: filters.sortLabel() }));
     summary.hidden = !movies.length;
-    if (!movies.length) {
-      body.replaceChildren(emptyFor(status));
-      return;
-    }
-    await renderList(body, movies);
+    list.hidden = !movies.length;
+    message.replaceChildren(...(movies.length ? [] : [emptyFor(status ?? cache.lastStatus())]));
+    message.hidden = !!movies.length;
+    return renderList(list, movies);
   }
 
-  const off = filters.onChange(() => {
+  async function load() {
+    const fresh = !cache.loaded();
+    if (fresh) {
+      summary.hidden = false;
+      summary.replaceChildren(h('span', { class: 'muted', text: 'Updating…' }));
+      message.hidden = true;
+    }
+    try {
+      await cache.load();
+      status = cache.lastStatus();
+    } catch {
+      renderedKey = null;
+      summary.hidden = true;
+      message.hidden = false;
+      message.replaceChildren(emptyState("Couldn't Load the Library", 'Check the connection and try again.',
+        h('button', { type: 'button', class: 'btn', text: 'Retry', onclick: load })));
+      return;
+    }
+    showBanner(status);
+    if (visible) paint();
+    if (!fresh) recheck();
+  }
+
+  // Settings may have saved or removed the key since this view was last
+  // shown; the same status answers whether a scan changed the list.
+  function recheck() {
+    const due = cache.recheckDue();
+    if (keyBanner || due) getStatus({ quiet: true }).then(s => {
+      status = s;
+      showBanner(s);
+      if (due) cache.noteStatus(s);
+    }, () => {});
+  }
+
+  const offFilters = filters.onChange(() => {
     controls.sync();
-    if (visible) { window.scrollTo(0, 0); refresh(); }
+    if (visible && cache.loaded()) { window.scrollTo(0, 0); paint(); }
   });
-  refresh();
+  const offCache = cache.onUpdate(() => { if (visible) paint(); });
+  load();
 
   return {
     show() {
       visible = true; controls.sync();
-      // Settings may have saved or removed the key since this view was last
-      // shown, and refresh() returns early when the list is unchanged.
-      status = keyBanner ? getStatus({ quiet: true }).catch(() => null) : null;
-      if (keyBanner) status.then(showBanner);
-      return refresh();
+      if (!cache.loaded()) return load();
+      const painted = paint();
+      recheck();
+      return painted;
     },
     hide() { visible = false; },
-    destroy: off,
+    destroy() { offFilters(); offCache(); },
   };
 }
 
@@ -116,11 +137,8 @@ export function render(section) {
   return listView(section, {
     title: 'Library',
     placeholder: 'Title or filename',
+    listClass: 'rows',
     keyBanner: true,
-    renderList(body, movies) {
-      const list = h('div', { class: 'rows' });
-      body.replaceChildren(list);
-      return renderChunks(list, movies, row);
-    },
+    render: keyedList(row),
   });
 }

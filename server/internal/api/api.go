@@ -215,19 +215,7 @@ func rowHasType(r rows.Row, typ string) bool {
 }
 
 func (l *library) matches(r rows.Row, text string) bool {
-	if m := l.movie(r.Representative.TMDBID); m != nil {
-		if strings.Contains(strings.ToLower(m.Title), text) ||
-			m.OriginalTitle != nil && strings.Contains(strings.ToLower(*m.OriginalTitle), text) {
-			return true
-		}
-	}
-	for _, f := range r.AllFiles {
-		if strings.Contains(strings.ToLower(f.Filename), text) ||
-			strings.Contains(strings.ToLower(l.files[f.Index].ParsedTitle), text) {
-			return true
-		}
-	}
-	return false
+	return strings.Contains(l.searchText(r), text)
 }
 
 func (s *Server) findRow(w http.ResponseWriter, r *http.Request) (*library, rows.Row, bool) {

@@ -115,7 +115,41 @@ export function renderChunks(container, items, make, chunk = 150) {
   });
 }
 
-export function debounce(fn, ms) {
-  let t;
-  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+// Makes `container`'s children exactly `items`' nodes, in order. Nodes are
+// kept per id and reused, so a filter change mostly moves or detaches
+// existing nodes; at most `chunk` new ones are built per animation frame
+// so a few thousand never block the first paint. Shares renderChunks'
+// cancellation: a newer call on the same container wins.
+export function keyedList(make, chunk = 150) {
+  const nodes = new Map();
+  return (container, items) => {
+    const token = {};
+    jobs.set(container, token);
+    const want = items.map(m => {
+      const n = nodes.get(m.id);
+      return n && n.item === m ? n.el : null;
+    });
+    const keep = new Set(want.filter(Boolean));
+    for (const el of [...container.children]) if (!keep.has(el)) el.remove();
+    return new Promise(resolve => {
+      let i = 0;
+      let cur = container.firstChild;
+      const step = () => {
+        if (jobs.get(container) !== token) return resolve(false);
+        for (let built = 0; i < items.length && built < chunk; i++) {
+          let el = want[i];
+          if (!el) {
+            el = make(items[i]);
+            nodes.set(items[i].id, { item: items[i], el });
+            built++;
+          }
+          if (el === cur) cur = cur.nextSibling;
+          else container.insertBefore(el, cur);
+        }
+        if (i < items.length) requestAnimationFrame(step);
+        else resolve(true);
+      };
+      step();
+    });
+  };
 }

@@ -294,6 +294,10 @@ Everything else (`/`, `/js/…`, `/app.css`, …) is served from the embedded
 - **MovieSummary additions:** `edition` (string|null), `partCount` (distinct
   part numbers), `firstRelPath` (rel path of the first file in the row's
   quality-major order, i.e. the best file / part 1).
+- **MovieSummary `searchText`:** everything `q` matches — TMDB title,
+  original title, and every file's filename and parsed title — lowercased,
+  de-duplicated and newline-joined. The server's `q` filter is a substring
+  match over it, and the web UI filters its cached list with it (§8).
 - **`/api/status` addition:** `lastError` (string|null) — the last scan's
   error, e.g. the empty-walk refusal when the share isn't mounted.
   `probe` is `{done: files probed (incl. failures), total: files}`.
@@ -364,11 +368,19 @@ scroll; safe-area insets. Installable: `manifest.webmanifest`
 `Resources/AppIcon.png` (use `sips` to resize).
 
 Screens
-- **Library**: search field (debounced, matches title/original title/
-  filename), sort picker (the eight modes), type filter chips.
+- **Library**: search field, sort picker (the eight modes), type filter
+  chips — all applied in the browser (`js/library-cache.js`): the full list
+  is fetched once (`?sort=size`) and shared with Posters, search is every
+  whitespace-separated term as a substring of `searchText`, at most once
+  per frame, and the other sorts stable-sort the size order with the
+  `internal/rows` comparators (title/added ties use `firstRelPath` for the
+  server's group order). Refetched when `/api/status` shows a different
+  `lastScanAt` (checked on view show, at most every 30 s, or right after
+  Settings sees a scan finish); a rating POST patches its row in place.
   Row: poster thumb (TMDB `w92`), title, year, chips (best type, resolution,
-  HDR/DV, IMDb rating), size. Virtualise nothing — a few thousand rows of
-  plain DOM is fine; render in chunks with `requestAnimationFrame` if > 500.
+  HDR/DV, IMDb rating), size. Virtualise nothing — one DOM node per movie,
+  kept by id and reused across filters; new nodes are built in
+  `requestAnimationFrame` chunks.
 - **Detail**: backdrop/poster, title/year/runtime/genres, overview,
   IMDb + TMDB ratings, 1–5 stars (POST), per-file tech
   cards (every FileInfo field that is non-null, as chips/labels), subtitles

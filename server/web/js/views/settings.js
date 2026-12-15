@@ -1,6 +1,6 @@
 import { getStatus, startScan, getSettings, putSettings, testTMDBKey, toast } from '../api.js';
 import * as fmt from '../format.js';
-import { invalidate } from './filters.js';
+import { invalidate } from '../library-cache.js';
 import { h, cell, group } from './ui.js';
 
 export function render(section) {
@@ -18,7 +18,7 @@ export function render(section) {
     try { s = await getStatus({ quiet: wasScanning }); } catch { /* toasted */ }
     if (!visible) return;
     statusBox.replaceChildren(...statusView(s, rescan).flat().filter(Boolean));
-    // A finished scan can change every list; make Library/Posters refetch.
+    // A finished scan can change every list; make Library/Posters recheck.
     if (wasScanning && s && !s.scanning) invalidate();
     wasScanning = !!s?.scanning;
     if (s?.scanning) timer = setTimeout(poll, 2000);

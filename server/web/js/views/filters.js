@@ -1,8 +1,7 @@
-// Sort/filter state shared by Library and Posters, plus the one movie-list
-// fetch both render from. `version` bumps whenever a write (rating,
-// scan) may have changed the list, so a hidden view knows to refetch.
-import { getMovies } from '../api.js';
-import { h, TYPES, debounce } from './ui.js';
+// Sort/filter state shared by Library and Posters; the list itself lives
+// in library-cache.js and is filtered there.
+import { generation } from '../library-cache.js';
+import { h, TYPES } from './ui.js';
 
 export const SORTS = [
   ['size', 'Largest First'], ['title', 'Title A→Z'], ['rating', 'Highest Rated'],
@@ -19,46 +18,17 @@ export const state = {
 };
 
 const listeners = new Set();
-let version = 0;
 
 export const onChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
-export const queryKey = () => JSON.stringify([state.sort, state.type, state.q.trim(), version]);
+export const queryKey = () => JSON.stringify([state.sort, state.type, state.q.trim(), generation()]);
 export const isFiltering = () => !!state.type;
 export const sortLabel = () => SORTS.find(([k]) => k === state.sort)?.[1] ?? '';
-
-export function invalidate() {
-  version++;
-  cache = null;
-}
 
 function set(patch) {
   Object.assign(state, patch);
   const { sort, type } = state;
   localStorage.setItem(KEY, JSON.stringify({ sort, type }));
   for (const fn of listeners) fn();
-}
-
-let cache = null;
-let inflight = null;
-
-// Newer queries abort older ones; a superseded call resolves to null.
-export async function loadMovies() {
-  const key = queryKey();
-  if (cache?.key === key) return cache.movies;
-  inflight?.abort();
-  const ctrl = new AbortController();
-  inflight = ctrl;
-  try {
-    const movies = await getMovies({ sort: state.sort, q: state.q.trim(), type: state.type }, { signal: ctrl.signal });
-    const list = Array.isArray(movies) ? movies : [];
-    if (key === queryKey()) cache = { key, movies: list };
-    return list;
-  } catch (e) {
-    if (e.name === 'AbortError') return null;
-    throw e;
-  } finally {
-    if (inflight === ctrl) inflight = null;
-  }
 }
 
 // The search/sort/filter block for a view's top bar. Each view gets its own
@@ -69,8 +39,11 @@ export function controls({ placeholder = 'Title or filename' } = {}) {
     class: 'search', type: 'search', placeholder, 'aria-label': 'Search',
     autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search',
   });
-  const fire = debounce(() => set({ q: search.value }), 250);
-  search.addEventListener('input', fire);
+  // At most one filter pass per frame; the list is local, so no debounce.
+  let frame = 0;
+  search.addEventListener('input', () => {
+    frame ||= requestAnimationFrame(() => { frame = 0; set({ q: search.value }); });
+  });
   search.addEventListener('search', () => set({ q: search.value }));
 
   const sort = h('select', { class: 'select', 'aria-label': 'Sort' },
