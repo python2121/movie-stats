@@ -134,16 +134,55 @@ h1, h2, h3, p { margin: 0; }
   max-width: 48vw;
 }
 
-.chips-row { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Single line; filters.js hides what doesn't fit behind the More chip. */
+.chips-row { display: flex; flex-wrap: nowrap; gap: 6px; min-width: 0; }
+.chips-row.measuring { visibility: hidden; overflow: hidden; }
 .filter-chip {
+  flex-shrink: 0;
   border: 0;
   border-radius: 999px;
-  padding: 5px 11px;
-  font-size: 13px;
+  padding: 4px 8.8px;
+  font-size: 10.4px;
+  line-height: 1.4;
   font-weight: 500;
+  white-space: nowrap;
   background: var(--fill);
 }
 .filter-chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.more { position: relative; min-width: 0; }
+.more-chip { display: flex; align-items: center; max-width: 100%; }
+.more-chip .more-label { overflow: hidden; text-overflow: ellipsis; }
+.more-chip .caret { margin-left: 3px; font-size: 0.85em; }
+.chip-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  min-width: 180px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 0.5px solid var(--separator);
+  box-shadow: var(--shadow);
+  display: grid;
+}
+.chip-menu.flip { left: auto; right: 0; }
+.chip-menu [role="menuitemradio"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 15px;
+  text-align: left;
+  white-space: nowrap;
+  background: transparent;
+  color: var(--text);
+}
+.chip-menu [role="menuitemradio"]:hover, .chip-menu [role="menuitemradio"]:focus-visible { background: var(--fill); outline: none; }
+.chip-menu .check { width: 1em; color: var(--accent); visibility: hidden; }
+.chip-menu [aria-checked="true"] .check { visibility: visible; }
 
 /* Content */
 .content { padding: 12px var(--gutter) 0; display: grid; gap: 16px; }
