@@ -48,20 +48,21 @@ export const imageURL = (path, size) => (path ? `https://image.tmdb.org/t/p/${si
 
 // Placeholder box with a lazily loaded TMDB image on top; a failed load
 // just leaves the placeholder (see the capture-phase error handler in app.js).
-// Every TMDB image is fetched in CORS mode (the CDN allows *) so the detail
-// page can sample one into a canvas: mixing modes for one URL lets a cached
-// no-CORS copy taint the canvas.
+// Displayed images are plain no-CORS loads. Only the detail page's ambient
+// sampler uses corsImage, at sizes nothing else requests: iOS serves a CORS
+// request from an earlier no-CORS cache entry and then rejects it, which left
+// every list thumbnail blank once the sampler started asking for them in CORS mode.
 export function poster(path, size, cls = '', { bare = false, observe = false } = {}) {
   const box = h('div', { class: `ph ${cls}${bare ? ' bare' : ''}`, 'aria-hidden': 'true' });
   const url = imageURL(path, size);
   if (!url) return box;
   const onload = e => e.target.classList.add('loaded');
   if (observe && 'IntersectionObserver' in window) {
-    const img = corsImage(null, { onload, dataset: { src: url } });
+    const img = h('img', { alt: '', decoding: 'async', onload, dataset: { src: url } });
     box.append(img);
     deferred.observe(img);
   } else {
-    box.append(corsImage(url, { loading: 'lazy', onload }));
+    box.append(h('img', { src: url, alt: '', decoding: 'async', loading: 'lazy', onload }));
   }
   return box;
 }

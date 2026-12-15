@@ -62,10 +62,12 @@ function chevron() {
   return svg;
 }
 
-// A blurred copy of the art behind the whole page. Small renditions only:
-// the blur makes resolution irrelevant and these URLs are already cached.
+// A blurred copy of the art behind the whole page, fetched in CORS mode so it
+// can be sampled into a canvas. w300/w154 are used by no other view: a URL
+// loaded both with and without CORS shares one cache entry, which taints the
+// canvas here and on iOS fails the CORS load outright (see poster in ui.js).
 function ambientLayer(m) {
-  const url = m.backdropPath ? imageURL(m.backdropPath, 'w780') : imageURL(m.posterPath, 'w342');
+  const url = m.backdropPath ? imageURL(m.backdropPath, 'w300') : imageURL(m.posterPath, 'w154');
   if (!url) return null;
   const layer = h('div', { class: 'ambient', 'aria-hidden': 'true' });
   layer.append(corsImage(url, { onload: () => layer.classList.add('on') }));
