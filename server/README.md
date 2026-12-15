@@ -31,12 +31,12 @@ sudo docker compose up -d --build
   Panel → Shared Folder shows which volume a share is on).
 - **`user: "1026:100"`** — a uid:gid that can read the library. Run
   `id <your user>` over SSH; DSM's first user is usually `1026:100`.
-- **`ports: ["8080:8080"]`** — change the left number for another host port.
+- **`ports: ["47311:8080"]`** — the host port is deliberately obscure (8080 is taken on the NAS); change the left number for another one.
 
 The build context points at the `feat/server` branch; change it to `main`
 once the branch is merged.
 
-Then open `http://<nas>:8080`, go to **Settings**, paste your TMDB key (the
+Then open `http://<nas>:47311`, go to **Settings**, paste your TMDB key (the
 same v3 key or v4 read-access token the Mac app uses; themoviedb.org →
 Settings → API), press **Test**, then **Save Key**. Saving the first key
 starts a scan. The key is stored in the server's own database inside the
@@ -139,7 +139,7 @@ Install Tailscale on the NAS, then expose the server on your tailnet with
 HTTPS (needed for "Add to Home Screen" to behave like an app):
 
 ```sh
-tailscale serve --bg 8080
+tailscale serve --bg 47311
 ```
 
 It's then at `https://<nas-name>.<tailnet>.ts.net`. Nothing is published to

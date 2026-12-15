@@ -11,7 +11,7 @@ services:
     image: moviestats-server:local
     restart: unless-stopped
     # host:container — change the left number to use another host port.
-    ports: ["8080:8080"]
+    ports: ["47311:8080"]
     # uid:gid that can read the library; `id <user>` over SSH (DSM's first user is usually 1026:100).
     user: "1026:100"
     volumes:

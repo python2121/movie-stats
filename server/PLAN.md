@@ -426,7 +426,7 @@ NAS's own architecture; Go and the alpine/ffmpeg images are both amd64+arm64.
 `deploy/compose.yaml` has no `environment:` block and no `${VAR}`
 substitutions — the install is one file with three editable literals, each
 commented: the library bind mount (`/volume1/Media/movies:/library:ro`),
-`user: "1026:100"`, `ports: ["8080:8080"]`, plus the build context
+`user: "1026:100"`, `ports: ["47311:8080"]`, plus the build context
 `https://github.com/python2121/movie-stats.git#feat/server:server` (switch to
 `main` after the merge). The TMDB key and scan settings are entered in the
 UI (§7.1). There is no `.env`.
