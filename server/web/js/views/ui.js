@@ -48,12 +48,18 @@ export const imageURL = (path, size) => (path ? `https://image.tmdb.org/t/p/${si
 
 // Placeholder box with a lazily loaded TMDB image on top; a failed load
 // just leaves the placeholder (see the capture-phase error handler in app.js).
+// Every TMDB image is fetched in CORS mode (the CDN allows *) so the detail
+// page can sample one into a canvas: mixing modes for one URL lets a cached
+// no-CORS copy taint the canvas.
 export function poster(path, size, cls = '', { bare = false } = {}) {
   const box = h('div', { class: `ph ${cls}${bare ? ' bare' : ''}`, 'aria-hidden': 'true' });
   const url = imageURL(path, size);
-  if (url) box.append(h('img', { src: url, alt: '', loading: 'lazy', decoding: 'async', onload: e => e.target.classList.add('loaded') }));
+  if (url) box.append(corsImage(url, { loading: 'lazy', onload: e => e.target.classList.add('loaded') }));
   return box;
 }
+
+// crossorigin goes before src so the first fetch is already CORS.
+export const corsImage = (src, attrs) => h('img', { crossorigin: 'anonymous', src, alt: '', decoding: 'async', ...attrs });
 
 export function ratingBadge(r) {
   return r == null ? null : h('span', { class: 'rating', text: Number(r).toFixed(1), 'aria-label': `IMDb ${Number(r).toFixed(1)}` });
