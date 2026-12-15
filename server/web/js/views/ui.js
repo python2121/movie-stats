@@ -39,8 +39,8 @@ export const typeColor = t => TYPE_COLOR[t] ?? 'gray';
 export const shortType = t => TYPE_SHORT[t] ?? t;
 export const isRealType = t => !!t && t !== 'Unknown';
 
-export const chip = (text, color = 'gray', solid = false) =>
-  h('span', { class: `chip c-${color}${solid ? ' solid' : ''}`, text });
+export const chip = (text, color = 'gray', solid = false, drop = null) =>
+  h('span', { class: `chip c-${color}${solid ? ' solid' : ''}`, text, dataset: drop ? { drop } : null });
 
 export const typeChip = (type, short = false) => chip(short ? shortType(type) : type, typeColor(type), true);
 
@@ -67,14 +67,15 @@ export function ratingBadge(r) {
 
 // Quality first and solid; then only flags that add information. DV alone
 // when both are present (DV implies an HDR base layer on practically every disc).
+// data-drop ranks what a narrow list row hides first (higher goes sooner).
 export function summaryChips(m, { short = true } = {}) {
   const out = [];
   if (isRealType(m.bestType)) out.push(typeChip(m.bestType, short));
-  if (m.qualityVariantCount > 1) out.push(chip(`+${m.qualityVariantCount - 1}`));
-  if (m.dolbyVision) out.push(chip('DV', 'purple'));
-  else for (const f of m.hdrFormats ?? []) out.push(chip(f, 'orange'));
-  if (m.edition) out.push(chip(m.edition, 'indigo'));
-  if (m.isMultiPart) out.push(chip(m.partCount > 1 ? `${m.partCount} parts` : 'Multi-part', 'pink'));
+  if (m.qualityVariantCount > 1) out.push(chip(`+${m.qualityVariantCount - 1}`, 'gray', false, 1));
+  if (m.dolbyVision) out.push(chip('DV', 'purple', false, 1));
+  else for (const f of m.hdrFormats ?? []) out.push(chip(f, 'orange', false, 1));
+  if (m.edition) out.push(chip(m.edition, 'indigo', false, 3));
+  if (m.isMultiPart) out.push(chip(m.partCount > 1 ? `${m.partCount} parts` : 'Multi-part', 'pink', false, 2));
   return out;
 }
 

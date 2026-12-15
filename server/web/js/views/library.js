@@ -12,10 +12,10 @@ function row(m) {
   return h('a', { class: 'row', href: movieHref(m.id) },
     poster(m.posterPath, 'w92', 'thumb'),
     h('div', { class: 'body' },
-      h('div', { class: 'title', text: m.title || 'Untitled' }),
-      h('div', { class: 'meta', text: meta }),
-      chips.length ? h('div', { class: 'chips' }, chips) : null),
-    h('div', { class: 'trail' }, ratingBadge(m.imdbRating)));
+      h('div', { class: 'head' }, h('div', { class: 'title', text: m.title || 'Untitled' }), ratingBadge(m.imdbRating)),
+      h('div', { class: 'line' },
+        h('div', { class: 'meta', text: meta }),
+        chips.length ? h('div', { class: 'chips' }, chips) : null)));
 }
 
 // Shared by Library and Posters: the right empty state for "no library
