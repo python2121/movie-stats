@@ -30,7 +30,7 @@ type Settings struct {
 	IMDbRefresh      time.Duration
 }
 
-var Defaults = Settings{ScanInterval: time.Hour, ProbeConcurrency: 2, IMDbRefresh: 168 * time.Hour}
+var Defaults = Settings{ScanInterval: 24 * time.Hour, ProbeConcurrency: 2, IMDbRefresh: 720 * time.Hour}
 
 // Seeds are raw values (normally from the environment) used only for keys the
 // database has never stored.

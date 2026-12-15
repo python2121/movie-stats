@@ -8,7 +8,7 @@ import (
 	"io/fs"
 )
 
-// web/dev and web/test are deliberately not embedded.
+// web/dev is deliberately not embedded.
 //
 //go:embed web/index.html web/app.css web/js web/icons web/manifest.webmanifest
 var embedded embed.FS

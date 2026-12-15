@@ -89,12 +89,15 @@ settings and TMDB key included — survives updates (it lives in the
 
 Set in the web UI (Settings) and stored in the database:
 
-| Setting            | Default | Meaning |
-|--------------------|---------|---------|
-| TMDB API key       | none    | TMDB v3 key or v4 read-access token. Without it only `{tmdb-N}`-tagged files are matched, and nothing gets metadata. |
-| Rescan every       | 1 hour  | Rescan period. "Rescan Now" triggers one immediately. A change re-arms the timer. |
-| ffprobe workers    | 2       | Parallel ffprobe processes (1–8); applies from the next scan. |
-| IMDb ratings       | weekly  | IMDb ratings refresh period. |
+| Setting            | Default  | Meaning |
+|--------------------|----------|---------|
+| TMDB API key       | none     | TMDB v3 key or v4 read-access token. Without it only `{tmdb-N}`-tagged files are matched, and nothing gets metadata. |
+| Rescan every       | 24 hours | Rescan period. "Rescan Now" triggers one immediately. A change re-arms the timer. |
+| ffprobe workers    | 2        | Parallel ffprobe processes (1–8); applies from the next scan. |
+| IMDb ratings       | 30 days  | IMDb ratings refresh period. |
+
+Defaults only apply to settings the database has never stored; an existing
+install keeps its saved values.
 
 **Advanced.** The environment variables `TMDB_API_KEY`, `SCAN_INTERVAL`
 (Go duration, ≥ 1m), `PROBE_CONCURRENCY` (1–8) and `IMDB_REFRESH` (≥ 1h)
@@ -146,14 +149,6 @@ It's then at `https://<nas-name>.<tailnet>.ts.net`. Nothing is published to
 the internet. `tailscale serve` proxies to the host port, so keep the
 `ports:` mapping; to keep it off the LAN, change it to `["127.0.0.1:8080:8080"]`.
 
-## Playback
-
-The detail page's Play button hands an `smb://` URL to VLC or Infuse on the
-phone. Set the SMB base URL (e.g. `smb://nas/Media/movies`, matching the share
-the library mount points into), user and password in Settings; they stay in
-the browser's local storage. The password travels inside the URL given to
-the player, and VLC keeps stream URLs in its history.
-
 ## Development
 
 ```sh
@@ -161,7 +156,7 @@ cd server
 go test ./...
 LIBRARY_PATH=/path/to/test/library DATA_PATH=/tmp/moviestats \
   FFPROBE_PATH=../Resources/ffprobe go run ./cmd/moviestats   # key: Settings
-node --test web/test/        # frontend playback tests
+for f in web/js/*.js web/js/views/*.js; do node --check "$f"; done
 ```
 
 Never point a dev run at the real library's database. The frontend has its

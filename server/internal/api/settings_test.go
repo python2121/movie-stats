@@ -25,12 +25,12 @@ func TestSettingsRoundTrip(t *testing.T) {
 	s, sc := seed(t)
 	var v settingsView
 	if rec := do(t, s, "GET", "/api/settings", "", &v); rec.Code != 200 || !v.TMDBKeySet || *v.TMDBKeyHint != "…0123" ||
-		v.ScanInterval != "1h" || v.ProbeConcurrency != 2 || v.IMDbRefresh != "168h" {
+		v.ScanInterval != "24h" || v.ProbeConcurrency != 2 || v.IMDbRefresh != "720h" {
 		t.Fatalf("%d %+v", rec.Code, v)
 	}
 
-	rec := do(t, s, "PUT", "/api/settings", `{"scanInterval":"30m","probeConcurrency":4,"imdbRefresh":"720h"}`, &v)
-	if rec.Code != 200 || v.ScanInterval != "30m" || v.ProbeConcurrency != 4 || v.IMDbRefresh != "720h" || !v.TMDBKeySet {
+	rec := do(t, s, "PUT", "/api/settings", `{"scanInterval":"30m","probeConcurrency":4,"imdbRefresh":"2160h"}`, &v)
+	if rec.Code != 200 || v.ScanInterval != "30m" || v.ProbeConcurrency != 4 || v.IMDbRefresh != "2160h" || !v.TMDBKeySet {
 		t.Fatalf("%d %+v", rec.Code, v)
 	}
 	if sc.rearmed != 1 || sc.triggered != 0 {
@@ -73,7 +73,7 @@ func TestSettingsValidation(t *testing.T) {
 	}
 	var v settingsView
 	do(t, s, "GET", "/api/settings", "", &v)
-	if v.ScanInterval != "1h" || v.ProbeConcurrency != 2 || sc.rearmed != 0 {
+	if v.ScanInterval != "24h" || v.ProbeConcurrency != 2 || sc.rearmed != 0 {
 		t.Errorf("rejected bodies changed settings: %+v", v)
 	}
 }

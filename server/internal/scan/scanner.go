@@ -89,7 +89,7 @@ func New(st *store.Store, p Prober, t TMDB, i IMDb, opt Options) *Scanner {
 		opt.Now = time.Now
 	}
 	if opt.Tunables == nil {
-		opt.Tunables = Fixed(Tunables{Interval: time.Hour, ProbeConcurrency: 2, IMDbRefresh: 168 * time.Hour})
+		opt.Tunables = Fixed(Tunables{Interval: 24 * time.Hour, ProbeConcurrency: 2, IMDbRefresh: 720 * time.Hour})
 	}
 	return &Scanner{st: st, probe: p, tmdb: t, imdb: i, opt: opt, log: opt.Log,
 		trigger: make(chan struct{}, 1), rearm: make(chan struct{}, 1)}
@@ -98,7 +98,7 @@ func New(st *store.Store, p Prober, t TMDB, i IMDb, opt Options) *Scanner {
 func (s *Scanner) tunables() Tunables {
 	t := s.opt.Tunables()
 	if t.Interval <= 0 {
-		t.Interval = time.Hour
+		t.Interval = 24 * time.Hour
 	}
 	t.ProbeConcurrency = max(t.ProbeConcurrency, 1)
 	return t

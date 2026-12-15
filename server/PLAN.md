@@ -16,7 +16,7 @@ Goals
   IMDb rating, sidecar subtitles, extras.
 - Mobile-first web UI with the same information the iPhone app shows:
   library list with search/sort, detail with tech chips, poster wall,
-  insights, playback hand-off to VLC / Infuse over SMB.
+  insights. No playback (removed 2026-12-15).
 - Own personal-rating state (write endpoint). It is independent of the
   Mac's; no sync in v1. No watched state.
 - As light as possible: one static Go binary, vanilla HTML/CSS/JS with no
@@ -78,9 +78,8 @@ server/
     api/                      HTTP handlers, JSON types (§7), static file serving
   web/                        embedded frontend (§8)
     index.html  app.css  manifest.webmanifest
-    js/  app.js router.js api.js views/*.js playback.js format.js
+    js/  app.js router.js api.js views/*.js format.js
     icons/ icon-192.png icon-512.png apple-touch-icon.png
-    test/ playback.test.mjs   (node --test)
   deploy/
     Dockerfile
     compose.yaml
@@ -90,8 +89,7 @@ server/
 
 Keep column names aligned with the Mac schema where the concept is the same
 so queries/people can move between the two. `rel_path` is the file path
-relative to the library root — the UI and playback only ever see relative
-paths.
+relative to the library root — the UI only ever sees relative paths.
 
 ```
 files        rel_path TEXT PK, filename, size INT, mtime REAL, first_seen_at REAL,
@@ -187,14 +185,14 @@ Each `internal/media` file is a port of a named Swift file in
    still stamp `probed_at` so a broken file isn't retried every pass.
    Classify after probing.
 6. **IMDb**: if `imdb_meta.last_downloaded_at` is older than the IMDb-refresh
-   setting (default 168h) or there are referenced `imdb_id`s with no rating row and
+   setting (default 720h) or there are referenced `imdb_id`s with no rating row and
    the last download is > 24h old, stream `title.ratings.tsv.gz` and keep
    **only rows whose id is referenced by `tmdb_movies`**. Keeps the db at a
    few MB instead of 60.
 7. Record `last_scan_at`. Expose progress (`scanning`, `probed/total`)
    via `/api/status`.
 
-Triggers: at startup, every scan-interval setting (default 1h; §7.1), and `POST
+Triggers: at startup, every scan-interval setting (default 24h; §7.1), and `POST
 /api/scan`. Requests coalesce: a scan requested while one runs sets a
 "run again" flag; never two walks at once. A walk that finds **zero** video
 files when the previous scan found some aborts with an error instead of
@@ -319,7 +317,9 @@ Everything else (`/`, `/js/…`, `/app.css`, …) is served from the embedded
 - **Settings (no env vars required).** The TMDB key, scan interval, probe
   concurrency and IMDb refresh live in the `settings` table
   (`internal/settings`), edited from the web UI. Defaults when unset: no
-  key, `1h`, `2`, `168h`. The env vars `TMDB_API_KEY`, `SCAN_INTERVAL`,
+  key, `24h`, `2`, `720h` (were `1h` and `168h` until 2026-12-15;
+  databases that already store a value keep it — defaults only fill keys
+  the table has never held). The env vars `TMDB_API_KEY`, `SCAN_INTERVAL`,
   `PROBE_CONCURRENCY`, `IMDB_REFRESH` are optional one-time seeds, copied
   in only for a key the table has never held; a key cleared in the UI is
   stored as `""` so it isn't re-seeded. Invalid seeds are logged and
@@ -327,8 +327,8 @@ Everything else (`/`, `/js/…`, `/app.css`, …) is served from the embedded
   the start of every pass; the TMDB client reads the key per request.
   ```
   GET  /api/settings
-       { tmdbKeySet: bool, tmdbKeyHint: "…ab08"|null (last 4), scanInterval: "1h",
-         probeConcurrency: 2, imdbRefresh: "168h" }      -- never the full key
+       { tmdbKeySet: bool, tmdbKeyHint: "…ab08"|null (last 4), scanInterval: "24h",
+         probeConcurrency: 2, imdbRefresh: "720h" }      -- never the full key
   PUT  /api/settings   body: any subset of
        { tmdbApiKey, scanInterval, probeConcurrency, imdbRefresh }
        tmdbApiKey "" clears it; scanInterval ≥ 1m, imdbRefresh ≥ 1h (Go
@@ -372,15 +372,15 @@ Screens
 - **Detail**: backdrop/poster, title/year/runtime/genres, overview,
   IMDb + TMDB ratings, 1–5 stars (POST), per-file tech
   cards (every FileInfo field that is non-null, as chips/labels), subtitles
-  list, extras list, Play button(s) per file (§9), collection line.
+  list, extras list, collection line.
 - **Posters**: adaptive grid of `w342` posters, tap → detail, same sort/filter
   state as Library.
 - **Insights**: decades, genres, types, IMDb histogram as horizontal bar
   lists (inline SVG or CSS width), totals.
-- **Settings**: playback (player VLC/Infuse, SMB base URL, username,
-  password — all `localStorage`; password visibility toggle; "Test link"
-  shows the composed player URL for the first movie), Rescan now button with
-  status, IMDb/last-scan info, version, unmatched count → `#/unmatched`.
+- **Settings**: TMDB key (test/save/remove), scan interval (1h–7d),
+  ffprobe workers and IMDb refresh (daily–90 days) — all server-side (§7.1);
+  Rescan now button with status, IMDb/last-scan info, version, unmatched
+  count → `#/unmatched`.
 - Images come straight from `https://image.tmdb.org/t/p/<size><posterPath>`;
   `loading="lazy"`; a neutral placeholder when `posterPath` is null.
 
@@ -390,20 +390,7 @@ view in its own module. No inline event handlers.
 
 ## 9. Playback hand-off
 
-Port `MovieStatsPhone/MovieStatsPhone/App/PlaybackSettings.swift` to
-`web/js/playback.js` (pure functions, tested with `node --test`):
-- Inputs: SMB base URL (`smb://nas/Media/movies` — host, share and
-  optional subpath; IPv6 hosts bracketed), username, password, player, file
-  `relPath`.
-- Stream URL: `smb://user:pass@host/share/sub/<relPath>` with each path
-  segment percent-encoded; user and password percent-encoded.
-- Player URL: `vlc-x-callback://x-callback-url/stream?url=<ENC>` or
-  `infuse://x-callback-url/play?url=<ENC>` where `<ENC>` is the stream URL
-  percent-encoded **a second time** with a strict allowed set (players decode
-  the parameter once; an `&` in a title would otherwise split the query).
-  No `x-success` (there is no app to bounce back to; the browser is fine).
-- The Settings page explains that the password travels in the URL handed to
-  the player and that VLC keeps history.
+Playback hand-off was removed on 2026-12-15.
 
 ## 10. Container and deploy
 
@@ -459,8 +446,7 @@ Go 1.23 (later releases need 1.24–1.26).
   output, with probe and TMDB stubbed via interfaces.
 - `api` has handler tests against a seeded store (status, list sort/filter,
   detail, rating round-trip, id encoding).
-- `node --test server/web/test/` passes for `playback.js` (encoding, IPv6,
-  `&` in title, both players).
+- The frontend has no test suite; `node --check` every file under `web/js`.
 - `gofmt` clean. No `panic` outside `main`. Context cancellation threaded
   through scan/probe/HTTP so `SIGTERM` stops cleanly.
 - Code style follows the repo: terse, comments only for non-obvious *why*.

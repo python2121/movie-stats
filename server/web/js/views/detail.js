@@ -1,9 +1,7 @@
 import { getMovie, setRating } from '../api.js';
 import * as fmt from '../format.js';
 import { back } from '../router.js';
-import { PLAYERS, isConfigured, playerURL } from '../playback.js';
 import { invalidate } from './filters.js';
-import { loadPlayback } from './settings.js';
 import { h, chip, typeChip, isRealType, poster, cell, group, emptyState, loading } from './ui.js';
 
 let names;
@@ -59,7 +57,6 @@ function page(m) {
         editions.length ? h('div', { class: 'chips' }, editions.map(e => chip(e, 'indigo'))) : null)));
 
   const content = h('div', { class: 'content' },
-    playSection(m, files),
     m.tagline ? h('p', { class: 'tagline', text: m.tagline }) : null,
     m.overview ? group('Overview', [h('div', { class: 'cell stack' }, h('p', { class: 'overview', text: m.overview }))]) : null,
     ratingsSection(m),
@@ -68,20 +65,6 @@ function page(m) {
     subtitlesSection(m.subtitles ?? []),
     infoSection(m));
   return [hero, content];
-}
-
-function playSection(m, files) {
-  const pb = loadPlayback();
-  if (!files.length) return null;
-  if (!isConfigured(pb)) {
-    return h('a', { class: 'btn', href: '#/settings' }, '▶︎ Set up playback to stream over SMB');
-  }
-  const name = PLAYERS[pb.player]?.name ?? 'VLC';
-  const button = (f, label) => h('a', { class: 'btn primary', href: playerURL(pb, f.relPath) },
-    h('span', null, `▶︎ ${label}`, h('span', { class: 'sub', text: f.filename })));
-  return h('div', { class: 'play-list' }, files.length === 1
-    ? button(files[0], `Play in ${name}`)
-    : files.map(f => button(f, [f.partNumber ? `Part ${f.partNumber}` : null, isRealType(f.movieType) ? f.movieType : null, f.edition, fmt.bytes(f.size)].filter(Boolean).join(' · '))));
 }
 
 function ratingsSection(m) {
@@ -165,14 +148,9 @@ function fileSection(f, title) {
 
 function extrasSection(extras) {
   if (!extras.length) return null;
-  const pb = loadPlayback();
-  const ok = isConfigured(pb);
-  return group('Extras', extras.map(x => {
-    const inner = [h('div', null, h('div', { text: stem(x.filename) }),
-      h('div', { class: 'tiny muted', text: [x.category, fmt.bytes(x.size)].filter(Boolean).join(' · ') })),
-    ok ? h('span', { class: 'value', text: '▶︎' }) : null];
-    return ok ? h('a', { class: 'cell', href: playerURL(pb, x.relPath) }, inner) : h('div', { class: 'cell' }, inner);
-  }));
+  return group('Extras', extras.map(x => h('div', { class: 'cell' },
+    h('div', null, h('div', { text: stem(x.filename) }),
+      h('div', { class: 'tiny muted', text: [x.category, fmt.bytes(x.size)].filter(Boolean).join(' · ') })))));
 }
 
 function subtitlesSection(subs) {

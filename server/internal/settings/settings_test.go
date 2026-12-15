@@ -73,14 +73,14 @@ func TestUpdatePersistsAndValidates(t *testing.T) {
 	ctx := context.Background()
 	st, _ := openStore(t)
 	svc, _ := Open(ctx, st, nil, quiet)
-	key, iv, ir, pc := "abcdef0123456789abcdef012345ab08", "3h", "720h", 4
+	key, iv, ir, pc := "abcdef0123456789abcdef012345ab08", "3h", "2160h", 4
 	before, after, err := svc.Update(ctx, Patch{TMDBAPIKey: &key, ScanInterval: &iv, IMDbRefresh: &ir, ProbeConcurrency: &pc})
 	if err != nil || before != Defaults || after.TMDBAPIKey != key || after.ScanInterval != 3*time.Hour ||
-		after.IMDbRefresh != 720*time.Hour || after.ProbeConcurrency != 4 {
+		after.IMDbRefresh != 2160*time.Hour || after.ProbeConcurrency != 4 {
 		t.Fatalf("%+v %+v %v", before, after, err)
 	}
 	stored, _ := st.Settings(ctx)
-	if stored[KeyScanInterval] != "3h" || stored[KeyIMDbRefresh] != "720h" || stored[KeyProbeConcurrency] != "4" || stored[KeyTMDBAPIKey] != key {
+	if stored[KeyScanInterval] != "3h" || stored[KeyIMDbRefresh] != "2160h" || stored[KeyProbeConcurrency] != "4" || stored[KeyTMDBAPIKey] != key {
 		t.Errorf("%v", stored)
 	}
 	reopened, _ := Open(ctx, st, nil, quiet)
