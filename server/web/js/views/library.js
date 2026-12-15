@@ -10,7 +10,7 @@ function row(m) {
   const meta = [m.year, fmt.runtime(m.runtime), fmt.bytes(m.totalSize)].filter(Boolean).join(' · ');
   const chips = summaryChips(m);
   return h('a', { class: 'row', href: movieHref(m.id) },
-    poster(m.posterPath, 'w92', 'thumb'),
+    poster(m.posterPath, 'w92', 'thumb', { observe: true }),
     h('div', { class: 'body' },
       h('div', { class: 'head' }, h('div', { class: 'title', text: m.title || 'Untitled' }), ratingBadge(m.imdbRating)),
       h('div', { class: 'line' },

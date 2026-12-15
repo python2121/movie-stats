@@ -51,15 +51,36 @@ export const imageURL = (path, size) => (path ? `https://image.tmdb.org/t/p/${si
 // Every TMDB image is fetched in CORS mode (the CDN allows *) so the detail
 // page can sample one into a canvas: mixing modes for one URL lets a cached
 // no-CORS copy taint the canvas.
-export function poster(path, size, cls = '', { bare = false } = {}) {
+export function poster(path, size, cls = '', { bare = false, observe = false } = {}) {
   const box = h('div', { class: `ph ${cls}${bare ? ' bare' : ''}`, 'aria-hidden': 'true' });
   const url = imageURL(path, size);
-  if (url) box.append(corsImage(url, { loading: 'lazy', onload: e => e.target.classList.add('loaded') }));
+  if (!url) return box;
+  const onload = e => e.target.classList.add('loaded');
+  if (observe && 'IntersectionObserver' in window) {
+    const img = corsImage(null, { onload, dataset: { src: url } });
+    box.append(img);
+    deferred.observe(img);
+  } else {
+    box.append(corsImage(url, { loading: 'lazy', onload }));
+  }
   return box;
 }
 
+// WebKit never fires native lazy loading for an <img> inside a
+// `content-visibility: auto` subtree (the list rows), so those thumbs are
+// started by hand once their box nears the viewport.
+const deferred = 'IntersectionObserver' in window
+  ? new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.src = e.target.dataset.src;
+        deferred.unobserve(e.target);
+      }
+    }, { rootMargin: '300px 0px' })
+  : null;
+
 // crossorigin goes before src so the first fetch is already CORS.
-export const corsImage = (src, attrs) => h('img', { crossorigin: 'anonymous', src, alt: '', decoding: 'async', ...attrs });
+export const corsImage = (src, attrs) => h('img', { crossorigin: 'anonymous', ...(src ? { src } : {}), alt: '', decoding: 'async', ...attrs });
 
 export function ratingBadge(r) {
   return r == null ? null : h('span', { class: 'rating', text: Number(r).toFixed(1), 'aria-label': `IMDb ${Number(r).toFixed(1)}` });
