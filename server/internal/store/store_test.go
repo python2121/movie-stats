@@ -112,12 +112,10 @@ func TestTMDBAndUserState(t *testing.T) {
 	if at, _ := s.IMDbUpdatedAt(ctx); at == nil || *at != 60 {
 		t.Errorf("imdb at %v", at)
 	}
-	at, r := 70.0, 4
-	s.SetWatched(ctx, id, &at)
+	r := 4
 	s.SetPersonalRating(ctx, id, &r)
-	s.SetWatched(ctx, id, nil)
 	u, _ := s.UserStates(ctx)
-	if u[id].WatchedAt != nil || *u[id].PersonalRating != 4 {
+	if u[id].PersonalRating == nil || *u[id].PersonalRating != 4 {
 		t.Errorf("user state %+v", u[id])
 	}
 }

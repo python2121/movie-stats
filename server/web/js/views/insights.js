@@ -18,9 +18,7 @@ function bars(title, items, color) {
 }
 
 function view(d) {
-  const w = d.watched ?? { watched: 0, total: 0 };
-  const pct = w.total ? Math.round((100 * w.watched) / w.total) : 0;
-  const total = (d.types ?? []).reduce((s, t) => s + (t.count || 0), 0) || w.total || 0;
+  const total = (d.types ?? []).reduce((s, t) => s + (t.count || 0), 0);
   if (!total) return [emptyState('No Library Yet', 'Insights fill in after the first scan.')];
   return [
     h('div', { class: 'tiles' },
@@ -28,10 +26,6 @@ function view(d) {
       tile('On disk', fmt.bytes(d.totalSize)),
       tile('HDR', fmt.count(d.hdrCount ?? 0)),
       tile('Dolby Vision', fmt.count(d.dolbyVisionCount ?? 0))),
-    h('section', { class: 'card' }, h('h2', { text: 'Watch Progress' }),
-      h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) },
-        h('div', { style: `width:${pct}%` })),
-      h('div', { class: 'small muted', text: `${fmt.count(w.watched)} of ${fmt.count(w.total)} watched · ${pct}%` })),
     bars('Library by Quality', d.types, typeColor),
     bars('Movies by Decade', d.decades, () => 'blue'),
     bars('Top Genres', d.genres, () => 'indigo'),

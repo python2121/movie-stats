@@ -123,7 +123,7 @@ refused rather than emptying the library; Settings shows the error.
 Everything the server knows is in `/data/moviestats.sqlite` inside the
 `moviestats-data` volume: the file inventory, ffprobe results, TMDB metadata,
 the IMDb ratings the library uses, the settings and TMDB key, and your
-watched / star ratings (which are independent of the Mac app's). Back it up
+star ratings (which are independent of the Mac app's). Back it up
 with:
 
 ```sh
@@ -131,7 +131,7 @@ docker compose stop && docker compose cp moviestats:/data/moviestats.sqlite . &&
 ```
 
 Deleting the volume means a full rescan and re-entering the TMDB key in
-Settings; watched state and ratings are lost.
+Settings; star ratings are lost.
 
 ## Tailscale
 

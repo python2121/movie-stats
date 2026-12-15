@@ -25,10 +25,9 @@ const (
 	SortRuntime  SortMode = "runtime"
 	SortYear     SortMode = "year"
 	SortAdded    SortMode = "added"
-	SortWatched  SortMode = "watched"
 )
 
-var SortModes = []SortMode{SortSize, SortTitle, SortRating, SortMyRating, SortBitrate, SortRuntime, SortYear, SortAdded, SortWatched}
+var SortModes = []SortMode{SortSize, SortTitle, SortRating, SortMyRating, SortBitrate, SortRuntime, SortYear, SortAdded}
 
 func ParseSortMode(s string) (SortMode, bool) {
 	if s == "" {
@@ -63,7 +62,6 @@ type File struct {
 	RuntimeMinutes *int
 	EffectiveYear  *int
 	FirstSeenAt    *float64
-	WatchedAt      *float64
 }
 
 type Extra struct {
@@ -355,14 +353,6 @@ func sortRows(rs []Row, mode SortMode) {
 		}
 	case SortAdded:
 		less = func(i, j int) bool {
-			return f64(rs[i].Representative.FirstSeenAt, past) > f64(rs[j].Representative.FirstSeenAt, past)
-		}
-	case SortWatched:
-		less = func(i, j int) bool {
-			a, b := f64(rs[i].Representative.WatchedAt, past), f64(rs[j].Representative.WatchedAt, past)
-			if a != b {
-				return a > b
-			}
 			return f64(rs[i].Representative.FirstSeenAt, past) > f64(rs[j].Representative.FirstSeenAt, past)
 		}
 	default:

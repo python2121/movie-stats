@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/python2121/movie-stats/server/internal/rows"
 	"github.com/python2121/movie-stats/server/internal/scan"
@@ -61,7 +60,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/status", s.status)
 	mux.HandleFunc("GET /api/movies", s.listMovies)
 	mux.HandleFunc("GET /api/movies/{id}", s.getMovie)
-	mux.HandleFunc("POST /api/movies/{id}/watched", s.setWatched)
 	mux.HandleFunc("POST /api/movies/{id}/rating", s.setRating)
 	mux.HandleFunc("POST /api/scan", s.triggerScan)
 	mux.HandleFunc("GET /api/insights", s.getInsights)
@@ -184,11 +182,6 @@ func (s *Server) listMovies(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "unknown sort mode")
 		return
 	}
-	watched := q.Get("watched")
-	if watched != "" && watched != "all" && watched != "yes" && watched != "no" {
-		writeError(w, http.StatusBadRequest, "watched must be all, yes or no")
-		return
-	}
 	lib, ok := s.library(w, r)
 	if !ok {
 		return
@@ -197,10 +190,6 @@ func (s *Server) listMovies(w http.ResponseWriter, r *http.Request) {
 	typ := q.Get("type")
 	out := []summary{}
 	for _, row := range lib.build(mode) {
-		rep := row.Representative
-		if watched == "yes" && rep.WatchedAt == nil || watched == "no" && rep.WatchedAt != nil {
-			continue
-		}
 		if typ != "" && !rowHasType(row, typ) {
 			continue
 		}
@@ -274,8 +263,8 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 }
 
 // mutate applies a user-state write to a matched row and answers with the
-// fresh summary. Watch state and ratings are keyed by TMDB id, so unmatched
-// files can't carry them.
+// fresh summary. Ratings are keyed by TMDB id, so unmatched files can't
+// carry them.
 func (s *Server) mutate(w http.ResponseWriter, r *http.Request, apply func(tmdbID int) error) {
 	_, row, ok := s.findRow(w, r)
 	if !ok {
@@ -283,7 +272,7 @@ func (s *Server) mutate(w http.ResponseWriter, r *http.Request, apply func(tmdbI
 	}
 	id := row.Representative.TMDBID
 	if id == nil {
-		writeError(w, http.StatusConflict, "unmatched files have no watch state or rating")
+		writeError(w, http.StatusConflict, "unmatched files have no rating")
 		return
 	}
 	if err := apply(*id); err != nil {
@@ -294,27 +283,6 @@ func (s *Server) mutate(w http.ResponseWriter, r *http.Request, apply func(tmdbI
 	if ok {
 		writeJSON(w, http.StatusOK, lib.summary(row))
 	}
-}
-
-func (s *Server) setWatched(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Watched *bool `json:"watched"`
-	}
-	if !decodeBody(w, r, &body) {
-		return
-	}
-	if body.Watched == nil {
-		writeError(w, http.StatusBadRequest, "watched is required")
-		return
-	}
-	s.mutate(w, r, func(id int) error {
-		var at *float64
-		if *body.Watched {
-			now := float64(time.Now().UnixNano()) / 1e9
-			at = &now
-		}
-		return s.st.SetWatched(r.Context(), id, at)
-	})
 }
 
 func (s *Server) setRating(w http.ResponseWriter, r *http.Request) {

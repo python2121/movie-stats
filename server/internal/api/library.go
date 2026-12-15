@@ -105,8 +105,7 @@ func loadLibrary(ctx context.Context, st *store.Store) (*library, error) {
 		}
 		rf.DisplayTitle = media.ParsedTitle{Title: title, Year: year}.DisplayName()
 		if f.TMDBID != nil {
-			u := l.users[*f.TMDBID]
-			rf.WatchedAt, rf.PersonalRating = u.WatchedAt, u.PersonalRating
+			rf.PersonalRating = l.users[*f.TMDBID].PersonalRating
 		}
 		l.rowFiles = append(l.rowFiles, rf)
 	}
@@ -254,7 +253,6 @@ type summary struct {
 	Edition             *string  `json:"edition"`
 	FirstRelPath        string   `json:"firstRelPath"`
 	AddedAt             *string  `json:"addedAt"`
-	WatchedAt           *string  `json:"watchedAt"`
 	PersonalRating      *int     `json:"personalRating"`
 	Bitrate             *int64   `json:"bitrate"`
 }
@@ -276,7 +274,7 @@ func (l *library) summary(r rows.Row) summary {
 		DolbyVision: r.AnyDolbyVision(), Is10Bit: r.Any10Bit(), TotalSize: r.TotalSize(),
 		FileCount: r.FileCount(), PartCount: len(r.PartNumbers()), QualityVariantCount: r.QualityVariantCount(),
 		IsMultiPart: r.IsMultiPart(), Edition: optStr(strings.TrimSpace(rep.Edition), true),
-		FirstRelPath: r.AllFiles[0].Path, AddedAt: isoTime(rep.FirstSeenAt), WatchedAt: isoTime(rep.WatchedAt),
+		FirstRelPath: r.AllFiles[0].Path, AddedAt: isoTime(rep.FirstSeenAt),
 		PersonalRating: rep.PersonalRating, Bitrate: rep.Bitrate, Runtime: rep.RuntimeMinutes,
 	}
 	s.Title = f.ParsedTitle
@@ -452,17 +450,13 @@ type bucket struct {
 }
 
 type insights struct {
-	Decades       []bucket `json:"decades"`
-	Genres        []bucket `json:"genres"`
-	Types         []bucket `json:"types"`
-	IMDbHistogram []bucket `json:"imdbHistogram"`
-	Watched       struct {
-		Watched int `json:"watched"`
-		Total   int `json:"total"`
-	} `json:"watched"`
-	TotalSize        int64 `json:"totalSize"`
-	HDRCount         int   `json:"hdrCount"`
-	DolbyVisionCount int   `json:"dolbyVisionCount"`
+	Decades          []bucket `json:"decades"`
+	Genres           []bucket `json:"genres"`
+	Types            []bucket `json:"types"`
+	IMDbHistogram    []bucket `json:"imdbHistogram"`
+	TotalSize        int64    `json:"totalSize"`
+	HDRCount         int      `json:"hdrCount"`
+	DolbyVisionCount int      `json:"dolbyVisionCount"`
 }
 
 var histogramLabels = []string{"<5", "5–6", "6–7", "7–8", "8–9", "9+"}
@@ -498,12 +492,6 @@ func (l *library) insights() insights {
 		types[t]++
 		if rep.IMDbRating != nil {
 			hist[histogramIndex(*rep.IMDbRating)]++
-		}
-		if rep.TMDBID != nil {
-			in.Watched.Total++
-			if rep.WatchedAt != nil {
-				in.Watched.Watched++
-			}
 		}
 		if len(r.HDRFormats()) > 0 {
 			in.HDRCount++

@@ -17,8 +17,8 @@ Goals
 - Mobile-first web UI with the same information the iPhone app shows:
   library list with search/sort, detail with tech chips, poster wall,
   insights, playback hand-off to VLC / Infuse over SMB.
-- Own watched / personal-rating state (write endpoints). It is independent
-  of the Mac's; no sync in v1.
+- Own personal-rating state (write endpoint). It is independent of the
+  Mac's; no sync in v1. No watched state.
 - As light as possible: one static Go binary, vanilla HTML/CSS/JS with no
   build step, Alpine runtime image with a static ffprobe. Target final image
   < 90 MB, idle RSS < 50 MB.
@@ -116,7 +116,8 @@ subtitle_files rel_path TEXT PK, movie_rel_path TEXT NULL, language, descriptor,
              is_sdh INT, is_forced INT, format TEXT
 extras       rel_path TEXT PK, parent_movie_rel_path TEXT NULL, parent_tmdb_id INT,
              category TEXT, filename, size INT, added_at REAL
-user_state   tmdb_id INT PK, watched_at REAL, personal_rating INT   -- keyed by movie, not file
+user_state   tmdb_id INT PK, watched_at REAL, personal_rating INT   -- keyed by movie, not file;
+             watched_at is legacy (kept for additive-only migrations, never read or written)
 meta         key TEXT PK, value TEXT      -- last_scan_at, schema_version, …
 settings     key TEXT PK, value TEXT NOT NULL  -- tmdb_api_key, scan_interval,
              probe_concurrency, imdb_refresh (user-editable, §7.1)
@@ -244,9 +245,9 @@ GET  /api/status
        lastScanAt, scanning: bool, probe: {done, total},
        imdbUpdatedAt, tmdbConfigured: bool, version }
 
-GET  /api/movies?sort=<mode>&q=<text>&type=<MovieType>&watched=<all|yes|no>
+GET  /api/movies?sort=<mode>&q=<text>&type=<MovieType>
      sort modes (exact strings): size, title, rating, myRating, bitrate,
-       runtime, year, added, watched     (default: size)
+       runtime, year, added     (default: size)
      → [ MovieSummary ]
      MovieSummary { id, tmdbId|null, title, year|null, posterPath|null,
        imdbRating|null, imdbVotes|null, tmdbRating|null, runtime|null,
@@ -254,7 +255,7 @@ GET  /api/movies?sort=<mode>&q=<text>&type=<MovieType>&watched=<all|yes|no>
        hdrFormats: [string], dolbyVision: bool, is10Bit: bool,
        resolution|null ("2160p"…), videoCodec|null (label),
        totalSize, fileCount, qualityVariantCount, isMultiPart,
-       addedAt, watchedAt|null, personalRating|null, bitrate|null }
+       addedAt, personalRating|null, bitrate|null }
 
 GET  /api/movies/{id}
      → MovieDetail = MovieSummary + { overview, tagline, originalTitle,
@@ -269,13 +270,12 @@ GET  /api/movies/{id}
      SubtitleInfo { relPath, filename, language, descriptor, sdh, forced, format }
      ExtraInfo { relPath, filename, category, size }
 
-POST /api/movies/{id}/watched   body {watched: bool}   → MovieSummary
 POST /api/movies/{id}/rating    body {rating: 0..5}    → MovieSummary (0 clears)
 POST /api/scan                  → 202 {scanning: true}
 GET  /api/insights
      { decades: [{label, count}], genres: [{label, count}],
        types: [{label, count}], imdbHistogram: [{label, count}],
-       watched: {watched, total}, totalSize, hdrCount, dolbyVisionCount }
+       totalSize, hdrCount, dolbyVisionCount }
 GET  /api/unmatched → [ {relPath, filename, parsedTitle, parsedYear, size} ]
 ```
 
@@ -300,8 +300,10 @@ Everything else (`/`, `/js/…`, `/app.css`, …) is served from the embedded
   error, e.g. the empty-walk refusal when the share isn't mounted.
   `probe` is `{done: files probed (incl. failures), total: files}`.
 - **`/api/unmatched`** rows carry `id` (the `f…` row id).
-- **Watched / rating on an unmatched row → 409** `{error}`: user state is
-  keyed by TMDB id. Both endpoints answer 400 on a missing/invalid body.
+- **Rating on an unmatched row → 409** `{error}`: user state is keyed by
+  TMDB id. 400 on a missing/invalid body.
+- **No watched state.** Removed from the API and UI: no `watched` endpoint,
+  sort mode, query param, `watchedAt`, or `insights.watched`.
 - **FileInfo tracks:** `codec` and `channels` are display labels
   (`TrueHD`, `7.1`; `channels` omitted for subtitles), `language` is the raw
   code ffprobe reports (`eng`, `und`). `audioSummary` / `subtitleSummary`
@@ -310,11 +312,10 @@ Everything else (`/`, `/js/…`, `/app.css`, …) is served from the embedded
 - **Insights:** `imdbHistogram` labels are exactly `<5`, `5–6`, `6–7`,
   `7–8`, `8–9`, `9+` (en dash), in that order, counted per row. `types` is
   each row's best type (`Unknown` when unprobed), in classifier order.
-  `genres` is every genre, count descending. `watched.total` counts matched
-  rows only (unmatched rows can't be watched). All counts are per row.
+  `genres` is every genre, count descending. All counts are per row.
 - **Filters:** `type=Unknown` selects rows with no probed type; `q`
   matches TMDB title, original title, filename and parsed title
-  (case-insensitive substring). Unknown `sort` / `watched` → 400.
+  (case-insensitive substring). Unknown `sort` → 400.
 - **Settings (no env vars required).** The TMDB key, scan interval, probe
   concurrency and IMDb refresh live in the `settings` table
   (`internal/settings`), edited from the web UI. Defaults when unset: no
@@ -353,8 +354,10 @@ Everything else (`/`, `/js/…`, `/app.css`, …) is served from the embedded
 ## 8. Frontend
 
 Single page, hash routes: `#/library` (default), `#/movie/<id>`,
-`#/posters`, `#/insights`, `#/settings`, `#/unmatched`. Bottom tab bar on
-phone (Library, Posters, Insights, Settings). Respect `prefers-color-scheme`
+`#/posters`, `#/insights`, `#/settings`, `#/unmatched`. Bottom tab bar
+(Library, Posters, Insights, Settings): full-width at ≤ 640 px; wider, a
+centered floating bar (max 480 px, rounded, inset above the safe area).
+Content column max 960 px, centered. Respect `prefers-color-scheme`
 with explicit light/dark tokens on `:root`; 16 px gutters; no horizontal
 scroll; safe-area insets. Installable: `manifest.webmanifest`
 (`display: standalone`), apple-touch-icon, theme-color. Icons derive from
@@ -362,18 +365,18 @@ scroll; safe-area insets. Installable: `manifest.webmanifest`
 
 Screens
 - **Library**: search field (debounced, matches title/original title/
-  filename), sort picker (the nine modes), type filter chips, watched filter.
+  filename), sort picker (the eight modes), type filter chips.
   Row: poster thumb (TMDB `w92`), title, year, chips (best type, resolution,
   HDR/DV, IMDb rating), size. Virtualise nothing — a few thousand rows of
   plain DOM is fine; render in chunks with `requestAnimationFrame` if > 500.
 - **Detail**: backdrop/poster, title/year/runtime/genres, overview,
-  IMDb + TMDB ratings, watched toggle + 1–5 stars (POST), per-file tech
+  IMDb + TMDB ratings, 1–5 stars (POST), per-file tech
   cards (every FileInfo field that is non-null, as chips/labels), subtitles
   list, extras list, Play button(s) per file (§9), collection line.
 - **Posters**: adaptive grid of `w342` posters, tap → detail, same sort/filter
   state as Library.
 - **Insights**: decades, genres, types, IMDb histogram as horizontal bar
-  lists (inline SVG or CSS width), watch progress, totals.
+  lists (inline SVG or CSS width), totals.
 - **Settings**: playback (player VLC/Infuse, SMB base URL, username,
   password — all `localStorage`; password visibility toggle; "Test link"
   shows the composed player URL for the first movie), Rescan now button with
@@ -455,7 +458,7 @@ Go 1.23 (later releases need 1.24–1.26).
   Extras/ folder, a sample, a loose root file) and asserts the reconcile
   output, with probe and TMDB stubbed via interfaces.
 - `api` has handler tests against a seeded store (status, list sort/filter,
-  detail, watched/rating round-trip, id encoding).
+  detail, rating round-trip, id encoding).
 - `node --test server/web/test/` passes for `playback.js` (encoding, IPv6,
   `&` in title, both players).
 - `gofmt` clean. No `panic` outside `main`. Context cancellation threaded

@@ -19,6 +19,7 @@
   --radius: 12px;
   --gutter: 16px;
   --tabbar-h: 56px;
+  --tabbar-inset: 0px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -80,7 +81,7 @@ body {
   font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
-  padding: 0 var(--safe-right) calc(var(--tabbar-h) + var(--safe-bottom) + 24px) var(--safe-left);
+  padding: 0 var(--safe-right) calc(var(--tabbar-h) + var(--tabbar-inset) + var(--safe-bottom) + 24px) var(--safe-left);
 }
 
 a { color: var(--link); text-decoration: none; }
@@ -274,12 +275,6 @@ a.cell:active, button.cell:active { background: var(--fill); }
 
 .rating { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rating::before { content: "★"; color: var(--star); margin-right: 2px; }
-.watched-badge {
-  width: 18px; height: 18px; border-radius: 50%;
-  background: var(--ok); color: #fff;
-  display: grid; place-items: center; font-size: 11px; font-weight: 700;
-}
-.watched-badge::before { content: "✓"; }
 
 /* Poster grid */
 .poster-grid {
@@ -291,7 +286,6 @@ a.cell:active, button.cell:active { background: var(--fill); }
 .poster-cell .ph { aspect-ratio: 2 / 3; border-radius: 8px; }
 .poster-cell .cap { font-size: 12px; line-height: 1.25; min-width: 0; }
 .poster-cell .cap-title { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-.poster-cell .badge { position: absolute; top: 6px; right: 6px; z-index: 1; }
 
 /* Detail */
 .hero { position: relative; min-height: 210px; }
@@ -367,15 +361,6 @@ a.cell:active, button.cell:active { background: var(--fill); }
   min-height: 36px;
 }
 .stars button.on { color: var(--star); }
-.toggle {
-  border: 0;
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-weight: 600;
-  font-size: 14px;
-  background: var(--fill);
-}
-.toggle[aria-pressed="true"] { background: var(--ok); color: #fff; }
 
 .tracks { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-2); }
 .error-text { color: var(--danger); }
@@ -454,7 +439,7 @@ a.cell:active, button.cell:active { background: var(--fill); }
   position: fixed;
   z-index: 40;
   left: var(--gutter); right: var(--gutter);
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+  bottom: calc(var(--tabbar-h) + var(--tabbar-inset) + var(--safe-bottom) + 12px);
   display: grid;
   gap: 8px;
   pointer-events: none;
@@ -475,8 +460,25 @@ a.cell:active, button.cell:active { background: var(--fill); }
 .toast.error { background: var(--danger); color: #fff; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 
+main { max-width: 960px; margin: 0 auto; }
+
+/* Past phone widths the full-bleed bar reads as stretched; float it instead. */
+@media (min-width: 641px) {
+  :root { --tabbar-inset: 16px; }
+  .tabbar {
+    left: 50%; right: auto;
+    bottom: calc(var(--tabbar-inset) + var(--safe-bottom));
+    transform: translateX(-50%);
+    width: calc(100% - 2 * var(--gutter) - var(--safe-left) - var(--safe-right));
+    max-width: 480px;
+    padding: 0 6px;
+    border: 0.5px solid var(--separator);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+  }
+}
+
 @media (min-width: 720px) {
-  main { max-width: 760px; margin: 0 auto; }
   .poster-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }
 

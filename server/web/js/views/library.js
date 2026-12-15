@@ -1,7 +1,7 @@
 import { getStatus } from '../api.js';
 import * as fmt from '../format.js';
 import * as filters from './filters.js';
-import { h, poster, ratingBadge, watchedBadge, summaryChips, renderChunks, emptyState, loading } from './ui.js';
+import { h, poster, ratingBadge, summaryChips, renderChunks, emptyState, loading } from './ui.js';
 
 export const movieHref = id => '#/movie/' + encodeURIComponent(id);
 
@@ -14,7 +14,7 @@ function row(m) {
       h('div', { class: 'title', text: m.title || 'Untitled' }),
       h('div', { class: 'meta', text: meta }),
       chips.length ? h('div', { class: 'chips' }, chips) : null),
-    h('div', { class: 'trail' }, ratingBadge(m.imdbRating), m.watchedAt ? watchedBadge() : null));
+    h('div', { class: 'trail' }, ratingBadge(m.imdbRating)));
 }
 
 // Shared by Library and Posters: the right empty state for "no library
@@ -22,7 +22,7 @@ function row(m) {
 export function emptyFor(status) {
   if (filters.state.q.trim()) return emptyState('No Results', `Nothing matches “${filters.state.q.trim()}”.`);
   if (filters.isFiltering()) {
-    return emptyState('Nothing Matches', 'Try clearing the quality or watched filter.',
+    return emptyState('Nothing Matches', 'Try clearing the quality filter.',
       h('button', { type: 'button', class: 'btn', text: 'Clear Filters', onclick: filters.clearFilters }));
   }
   if (status?.scanning) return emptyState('Scanning the Library…', 'Movies appear here as the first scan finds them.');

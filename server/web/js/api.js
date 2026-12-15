@@ -53,7 +53,6 @@ const qs = params => {
 export const getStatus = opts => api('/status', opts);
 export const getMovies = (params, opts) => api('/movies' + qs(params), opts);
 export const getMovie = (id, opts) => api('/movies/' + encodeURIComponent(id), opts);
-export const setWatched = (id, watched) => api(`/movies/${encodeURIComponent(id)}/watched`, { method: 'POST', body: { watched } });
 export const setRating = (id, rating) => api(`/movies/${encodeURIComponent(id)}/rating`, { method: 'POST', body: { rating } });
 export const startScan = () => api('/scan', { method: 'POST' });
 export const getInsights = opts => api('/insights', opts);

@@ -1,4 +1,4 @@
-import { getMovie, setWatched, setRating } from '../api.js';
+import { getMovie, setRating } from '../api.js';
 import * as fmt from '../format.js';
 import { back } from '../router.js';
 import { PLAYERS, isConfigured, playerURL } from '../playback.js';
@@ -85,14 +85,9 @@ function playSection(m, files) {
 }
 
 function ratingsSection(m) {
-  const watched = h('button', { type: 'button', class: 'toggle' });
   const stars = h('div', { class: 'stars', role: 'group', 'aria-label': 'My rating' });
-  const watchedOn = h('span', { class: 'value' });
 
   function paint() {
-    watched.setAttribute('aria-pressed', String(!!m.watchedAt));
-    watched.textContent = m.watchedAt ? '✓ Watched' : 'Mark Watched';
-    watchedOn.textContent = m.watchedAt ? fmt.date(m.watchedAt) ?? '' : '';
     stars.replaceChildren(...[1, 2, 3, 4, 5].map(i => h('button', {
       type: 'button', class: i <= (m.personalRating ?? 0) ? 'on' : null, text: i <= (m.personalRating ?? 0) ? '★' : '☆',
       'aria-label': `${i} star${i > 1 ? 's' : ''}`, 'aria-pressed': String(i === m.personalRating),
@@ -107,21 +102,19 @@ function ratingsSection(m) {
     busy = true;
     try {
       const s = await request;
-      if (s) { m.watchedAt = s.watchedAt ?? null; m.personalRating = s.personalRating ?? null; }
+      if (s) m.personalRating = s.personalRating ?? null;
       invalidate();
       paint();
     } catch { /* toasted by api.js */ } finally {
       busy = false;
     }
   }
-  watched.addEventListener('click', () => update(setWatched(m.id, !m.watchedAt)));
   paint();
 
   const votes = fmt.votes(m.imdbVotes);
   return group('Ratings', [
     m.imdbRating != null ? cell('IMDb', `★ ${fmt.rating(m.imdbRating)}${votes ? ` · ${votes} votes` : ''}`) : null,
     m.tmdbRating ? cell('TMDB', fmt.rating(m.tmdbRating)) : null,
-    m.tmdbId != null ? h('div', { class: 'cell' }, watched, watchedOn) : null,
     m.tmdbId != null ? h('div', { class: 'cell' }, h('span', { class: 'label', text: 'My rating' }), stars) : null,
   ]);
 }

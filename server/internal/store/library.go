@@ -394,12 +394,11 @@ func (s *Store) Ratings(ctx context.Context) (map[string]Rating, error) {
 }
 
 type UserState struct {
-	WatchedAt      *float64
 	PersonalRating *int
 }
 
 func (s *Store) UserStates(ctx context.Context) (map[int]UserState, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT tmdb_id, watched_at, personal_rating FROM user_state")
+	rows, err := s.db.QueryContext(ctx, "SELECT tmdb_id, personal_rating FROM user_state")
 	if err != nil {
 		return nil, err
 	}
@@ -408,19 +407,12 @@ func (s *Store) UserStates(ctx context.Context) (map[int]UserState, error) {
 	for rows.Next() {
 		var id int
 		var u UserState
-		if err := rows.Scan(&id, &u.WatchedAt, &u.PersonalRating); err != nil {
+		if err := rows.Scan(&id, &u.PersonalRating); err != nil {
 			return nil, err
 		}
 		out[id] = u
 	}
 	return out, rows.Err()
-}
-
-func (s *Store) SetWatched(ctx context.Context, tmdbID int, at *float64) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO user_state (tmdb_id, watched_at) VALUES (?, ?)
-		ON CONFLICT(tmdb_id) DO UPDATE SET watched_at = excluded.watched_at`, tmdbID, at)
-	s.bump()
-	return err
 }
 
 // SetPersonalRating stores 1–5; nil clears.

@@ -51,17 +51,14 @@ const SORT = {
   year: desc('year'), title: (a, b) => a.title.localeCompare(b.title),
   runtime: (a, b) => (a.runtime == null) - (b.runtime == null) || a.runtime - b.runtime,
   added: (a, b) => b.addedAt.localeCompare(a.addedAt),
-  watched: (a, b) => (a.watchedAt == null) - (b.watchedAt == null) || (b.watchedAt ?? '').localeCompare(a.watchedAt ?? ''),
 };
 
 function list(params) {
-  const q = (params.get('q') || '').toLowerCase(), type = params.get('type'), watched = params.get('watched');
+  const q = (params.get('q') || '').toLowerCase(), type = params.get('type');
   const sort = params.get('sort') || 'size';
   if (!SORT[sort]) return null;
   return fx.movies.filter(m => {
     if (type && !m.movieTypes.includes(type)) return false;
-    if (watched === 'yes' && !m.watchedAt) return false;
-    if (watched === 'no' && m.watchedAt) return false;
     if (!q) return true;
     const d = fx.details[m.id];
     return [m.title, d?.originalTitle, ...(d?.files ?? []).map(f => f.filename)].some(s => s?.toLowerCase().includes(q));
@@ -105,21 +102,16 @@ async function apiRoute(req, res, url) {
     const out = list(url.searchParams);
     return out ? send(res, 200, out) : send(res, 400, { error: `unknown sort “${url.searchParams.get('sort')}”` });
   }
-  if ((m = p.match(/^\/movies\/([^/]+)(?:\/(watched|rating))?$/))) {
+  if ((m = p.match(/^\/movies\/([^/]+)(?:\/(rating))?$/))) {
     const id = decodeURIComponent(m[1]);
     const summary = fx.movies.find(x => x.id === id);
     if (!summary) return send(res, 404, { error: 'movie not found' });
     if (!m[2] && req.method === 'GET') return send(res, 200, { ...fx.details[id], ...summary });
     if (m[2] && req.method === 'POST') {
       const b = await body(req);
-      if (summary.tmdbId == null) return send(res, 409, { error: 'unmatched files have no watch state or rating' });
-      if (m[2] === 'watched') {
-        if (typeof b?.watched !== 'boolean') return send(res, 400, { error: 'body must be {watched: bool}' });
-        summary.watchedAt = b.watched ? new Date().toISOString().replace(/\.\d+Z$/, 'Z') : null;
-      } else {
-        if (!Number.isInteger(b?.rating) || b.rating < 0 || b.rating > 5) return send(res, 400, { error: 'rating must be an integer 0–5' });
-        summary.personalRating = b.rating || null;
-      }
+      if (summary.tmdbId == null) return send(res, 409, { error: 'unmatched files have no rating' });
+      if (!Number.isInteger(b?.rating) || b.rating < 0 || b.rating > 5) return send(res, 400, { error: 'rating must be an integer 0–5' });
+      summary.personalRating = b.rating || null;
       return send(res, 200, summary);
     }
   }

@@ -59,8 +59,6 @@ export function ratingBadge(r) {
   return r == null ? null : h('span', { class: 'rating', text: Number(r).toFixed(1), 'aria-label': `IMDb ${Number(r).toFixed(1)}` });
 }
 
-export const watchedBadge = () => h('span', { class: 'watched-badge', role: 'img', 'aria-label': 'Watched' });
-
 // Quality first and solid; then only flags that add information. DV alone
 // when both are present (DV implies an HDR base layer on practically every disc).
 export function summaryChips(m, { short = true } = {}) {

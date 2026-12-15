@@ -193,32 +193,34 @@ func TestDetailAndIDs(t *testing.T) {
 	}
 }
 
-func TestWatchedAndRating(t *testing.T) {
+func TestRating(t *testing.T) {
 	s, _ := seed(t)
 	var sum summary
-	if rec := do(t, s, "POST", "/api/movies/t603/watched", `{"watched":true}`, &sum); rec.Code != 200 || sum.WatchedAt == nil {
+	if rec := do(t, s, "POST", "/api/movies/t603/rating", `{"rating":4}`, &sum); rec.Code != 200 ||
+		sum.PersonalRating == nil || *sum.PersonalRating != 4 {
 		t.Fatalf("%d %+v", rec.Code, sum)
 	}
-	do(t, s, "POST", "/api/movies/t603/rating", `{"rating":4}`, &sum)
-	if sum.PersonalRating == nil || *sum.PersonalRating != 4 || sum.WatchedAt == nil {
-		t.Errorf("%+v", sum)
-	}
 	var list []summary
-	do(t, s, "GET", "/api/movies?watched=yes", "", &list)
-	if len(list) != 1 || list[0].ID != "t603" {
-		t.Errorf("watched filter %+v", list)
+	do(t, s, "GET", "/api/movies?sort=myRating", "", &list)
+	if len(list) == 0 || list[0].ID != "t603" {
+		t.Errorf("myRating sort %+v", list)
 	}
 	do(t, s, "POST", "/api/movies/t603/rating", `{"rating":0}`, &sum)
-	do(t, s, "POST", "/api/movies/t603/watched", `{"watched":false}`, &sum)
-	if sum.PersonalRating != nil || sum.WatchedAt != nil {
+	if sum.PersonalRating != nil {
 		t.Errorf("cleared %+v", sum)
 	}
 	if rec := do(t, s, "POST", "/api/movies/t603/rating", `{"rating":6}`, nil); rec.Code != 400 {
 		t.Errorf("rating 6: %d", rec.Code)
 	}
 	id := "f" + base64.RawURLEncoding.EncodeToString([]byte(loose))
-	if rec := do(t, s, "POST", "/api/movies/"+id+"/watched", `{"watched":true}`, nil); rec.Code != 409 {
-		t.Errorf("unmatched watched: %d", rec.Code)
+	if rec := do(t, s, "POST", "/api/movies/"+id+"/rating", `{"rating":3}`, nil); rec.Code != 409 {
+		t.Errorf("unmatched rating: %d", rec.Code)
+	}
+	if rec := do(t, s, "POST", "/api/movies/t603/watched", `{"watched":true}`, nil); rec.Code == 200 {
+		t.Errorf("watched endpoint still answers")
+	}
+	if rec := do(t, s, "GET", "/api/movies?sort=watched", "", nil); rec.Code != 400 {
+		t.Errorf("watched sort: %d", rec.Code)
 	}
 }
 
@@ -231,7 +233,7 @@ func TestScanInsightsAndStatic(t *testing.T) {
 	var in insights
 	do(t, s, "GET", "/api/insights", "", &in)
 	if len(in.IMDbHistogram) != 6 || in.IMDbHistogram[4].Label != "8–9" || in.IMDbHistogram[4].Count != 3 ||
-		in.Genres[0].Label != "Crime" || in.Genres[0].Count != 3 || in.Watched.Total != 3 || in.HDRCount != 1 ||
+		in.Genres[0].Label != "Crime" || in.Genres[0].Count != 3 || in.HDRCount != 1 ||
 		in.Decades[0].Label != "1990s" || in.Decades[0].Count != 3 || in.Decades[1].Label != "2010s" {
 		t.Errorf("%+v", in)
 	}
