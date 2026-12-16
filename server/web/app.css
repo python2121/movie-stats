@@ -71,12 +71,17 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; }
+/* The page colour sits on html (the canvas) and again on body, which is its own
+   stacking context so the detail page's z-index:-1 ambient layer still paints
+   above it. Page transition snapshots don't include the canvas, so without
+   body's own background the two pages show through each other. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-gutter: stable; background: var(--bg); }
 
 body {
   margin: 0;
   min-height: 100dvh;
   background: var(--bg);
+  isolation: isolate;
   color: var(--text);
   font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
   overflow-x: hidden;
@@ -286,6 +291,8 @@ a.cell:active, button.cell:active { background: var(--fill); }
   transition: opacity .2s ease-out;
 }
 .ph img.loaded { opacity: 1; }
+/* A small cached rendition shown at once under the full-size image. */
+.ph img.preview { opacity: 1; transition: none; }
 
 /* Chips */
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -365,7 +372,7 @@ a.cell:active, button.cell:active { background: var(--fill); }
   mask-image: linear-gradient(to bottom, #000 50%, transparent);
 }
 /* Faces and title treatments in TMDB backdrops sit in the upper-middle. */
-.hero .backdrop img { object-position: center 30%; }
+.hero .backdrop img { object-position: center 30%; transition-duration: .5s; }
 .hero .backdrop::after {
   content: "";
   position: absolute;
@@ -558,6 +565,33 @@ main { max-width: 960px; margin: 0 auto; }
 @media (min-width: 720px) {
   .poster-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }
+
+/* Page transitions (router.js sets html[data-nav] to forward or back).
+   Phones get the native push: the detail page slides over a parallaxed
+   list. Wider screens get a short fade, as a full-width slide reads heavy
+   there. The poster flies between list and hero in both. */
+.tabbar { view-transition-name: tabbar; }
+::view-transition-group(*) { animation-duration: .38s; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+@media (max-width: 640px) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .38s; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
+  html[data-nav="forward"]::view-transition-old(root) { animation-name: nav-under; }
+  html[data-nav="forward"]::view-transition-new(root) { animation-name: nav-push; }
+  html[data-nav="back"]::view-transition-old(root) { animation-name: nav-pop; z-index: 1; }
+  html[data-nav="back"]::view-transition-new(root) { animation-name: nav-unpark; }
+}
+@media (min-width: 641px) {
+  html[data-nav]::view-transition-old(root) { animation: nav-fade-out .16s ease-in both; }
+  html[data-nav="forward"]::view-transition-new(root) { animation: nav-rise .3s cubic-bezier(.2, .8, .2, 1) .06s both; }
+  html[data-nav="back"]::view-transition-new(root) { animation: nav-fade-in .24s ease-out .04s both; }
+}
+@keyframes nav-push { from { transform: translateX(100%); } }
+@keyframes nav-under { to { transform: translateX(-30%); filter: brightness(.85); } }
+@keyframes nav-pop { to { transform: translateX(100%); } }
+@keyframes nav-unpark { from { transform: translateX(-30%); filter: brightness(.85); } }
+@keyframes nav-fade-out { to { opacity: 0; } }
+@keyframes nav-fade-in { from { opacity: 0; } }
+@keyframes nav-rise { from { opacity: 0; transform: translateY(12px); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

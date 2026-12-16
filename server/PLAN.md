@@ -395,6 +395,19 @@ Screens
   count → `#/unmatched`.
 - Images come straight from `https://image.tmdb.org/t/p/<size><posterPath>`;
   `loading="lazy"`; a neutral placeholder when `posterPath` is null.
+  Displayed images load without CORS. Only the detail page's ambient
+  sampler uses CORS, at `w300`/`w154`, sizes nothing else displays: iOS
+  Safari fails a CORS load served from a no-CORS cache entry.
+- Page transitions (added 2026-12-15): moving between depths (list or
+  poster wall ↔ detail, settings ↔ unmatched) runs a same-document view
+  transition. Phones (≤640px) get an iOS-style push/pop, wider screens a
+  short fade, and the poster flies between the row and the detail hero.
+  Tab switches stay instant. Skipped under Reduce Motion, in browsers
+  without `startViewTransition`, and when the browser already animated a
+  back swipe (`PopStateEvent.hasUAVisualTransition`). The detail hero
+  renders at once from the cached list summary so the poster has a target.
+  `history.scrollRestoration` is manual because the router restores scroll
+  itself.
 
 Code rules: ES modules, no globals beyond `app.js`, `fetch` wrapper in
 `api.js` with error toast, `format.js` for bytes/duration/date. Keep each

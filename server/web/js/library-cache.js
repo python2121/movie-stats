@@ -19,6 +19,7 @@ export const onUpdate = fn => { listeners.add(fn); return () => listeners.delete
 export const generation = () => gen;
 export const loaded = () => all != null;
 export const lastStatus = () => status;
+export const find = id => all?.find(m => m.id === id) ?? null;
 
 // A scan in progress gets its own stamp so the list refetches once it ends.
 const stampOf = s => (s.scanning ? 'scanning' : s.lastScanAt ?? '');

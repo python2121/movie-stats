@@ -18,8 +18,19 @@ document.addEventListener('error', e => {
   if (e.target instanceof HTMLImageElement) e.target.remove();
 }, true);
 
+// The poster flies between a list row or poster tile and the detail hero.
+function shared(route, section, peer) {
+  if (route.name === 'movie') return section.querySelector('.hero .poster');
+  if (peer.name === 'movie' && peer.arg && (route.name === 'library' || route.name === 'posters')) {
+    return section.querySelector(`a[href="${CSS.escape('#/movie/' + encodeURIComponent(peer.arg))}"] .ph`);
+  }
+  return null;
+}
+
 start(document.getElementById('main'), routes, {
   persistent: ['library', 'posters', 'insights', 'settings'],
+  depth: { movie: 1, unmatched: 1 },
+  shared,
   onRoute(name) {
     document.title = 'Movie Stats';
     for (const a of tabs) {

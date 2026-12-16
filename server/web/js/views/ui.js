@@ -52,10 +52,12 @@ export const imageURL = (path, size) => (path ? `https://image.tmdb.org/t/p/${si
 // sampler uses corsImage, at sizes nothing else requests: iOS serves a CORS
 // request from an earlier no-CORS cache entry and then rejects it, which left
 // every list thumbnail blank once the sampler started asking for them in CORS mode.
-export function poster(path, size, cls = '', { bare = false, observe = false } = {}) {
+// `preview` names a smaller, likely cached rendition shown at once underneath.
+export function poster(path, size, cls = '', { bare = false, observe = false, preview = null } = {}) {
   const box = h('div', { class: `ph ${cls}${bare ? ' bare' : ''}`, 'aria-hidden': 'true' });
   const url = imageURL(path, size);
   if (!url) return box;
+  if (preview) box.append(h('img', { class: 'preview', src: imageURL(path, preview), alt: '' }));
   const onload = e => e.target.classList.add('loaded');
   if (observe && 'IntersectionObserver' in window) {
     const img = h('img', { alt: '', decoding: 'async', onload, dataset: { src: url } });

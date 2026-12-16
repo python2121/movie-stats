@@ -1,7 +1,7 @@
 import { getMovie, setRating } from '../api.js';
 import * as fmt from '../format.js';
 import { back } from '../router.js';
-import { patch } from '../library-cache.js';
+import { patch, find } from '../library-cache.js';
 import { h, chip, typeChip, isRealType, poster, corsImage, imageURL, cell, group, emptyState, loading } from './ui.js';
 
 let names;
@@ -23,7 +23,13 @@ export function render(section, id) {
   const backBtn = h('button', { type: 'button', class: 'back', 'aria-label': 'Back', onclick: () => back() }, chevron());
   const body = h('div');
   section.append(backBtn, body);
-  body.append(loading());
+  // The list's summary is enough for the hero, so it paints at once (and
+  // the poster has somewhere to fly to) while the full record loads.
+  const summary = find(id);
+  const early = summary ? hero(summary) : null;
+  body.append(...(early ? [early, loading()] : [loading()]));
+  const earlyImg = early?.querySelector('.poster img');
+  const ready = earlyImg ? earlyImg.decode().catch(() => {}) : null;
   let alive = true;
   let untint = null;
   const ctrl = new AbortController();
@@ -31,12 +37,14 @@ export function render(section, id) {
   getMovie(id, { signal: ctrl.signal }).then(m => {
     if (!alive) return;
     if (!m) return body.replaceChildren(emptyState('Movie Not Found', null));
-    body.replaceChildren(...page(m));
+    const top = hero(m);
+    const kept = early?.querySelector('.hero-inner > .poster');
+    if (kept && summary.posterPath === m.posterPath) top.querySelector('.hero-inner > .poster').replaceWith(kept);
+    body.replaceChildren(top, content(m));
     const layer = ambientLayer(m);
     if (!layer) return;
     section.prepend(layer);
-    const img = sel => body.querySelector(`${sel} img`);
-    tint(section, layer.querySelector('img'), img('.hero .poster'), img('.hero .backdrop')).then(off => {
+    tint(section, layer.querySelector('img'), m).then(off => {
       if (alive) untint = off;
       else off?.();
     });
@@ -47,7 +55,7 @@ export function render(section, id) {
       h('a', { class: 'btn', href: '#/library', text: 'Back to Library' })));
   });
 
-  return { destroy() { alive = false; ctrl.abort(); untint?.(); } };
+  return { ready, destroy() { alive = false; ctrl.abort(); untint?.(); } };
 }
 
 function chevron() {
@@ -139,9 +147,15 @@ function region(px, u0, u1, v0, v1) {
 // the layer's art under the scrim (mapped through .ambient's cover/scale
 // geometry), then the masked, tinted backdrop on top. Returns a cleanup, or
 // null if sampling failed.
-async function tint(root, layerImg, posterImg, backdropImg) {
-  const [art, p, b] = await Promise.all([sample(layerImg), sample(posterImg), sample(backdropImg)]);
+// Only CORS images can be sampled, and the displayed hero images are not
+// (see poster in ui.js): the layer is the backdrop when there is one, and the
+// poster colour comes from its own CORS copy at a size nothing displays.
+async function tint(root, layerImg, m) {
+  const posterCopy = m.backdropPath && m.posterPath ? corsImage(imageURL(m.posterPath, 'w154')) : null;
+  const [art, copy] = await Promise.all([sample(layerImg), sample(posterCopy)]);
   if (!art || !root.isConnected) return null;
+  const b = m.backdropPath ? art : null;
+  const p = m.backdropPath ? copy : art;
   const ambient = dominant(p ?? b ?? art);
   root.style.setProperty('--ambient', rgb(ambient));
   const mq = matchMedia('(prefers-color-scheme: dark)');
@@ -193,23 +207,25 @@ async function tint(root, layerImg, posterImg, backdropImg) {
   return () => mq.removeEventListener('change', apply);
 }
 
-function page(m) {
-  const files = m.files ?? [];
+// Takes a full movie or a list summary (no backdrop, no files).
+function hero(m) {
   const meta = [m.year, fmt.runtime(m.runtime), isRealType(m.bestType) ? m.bestType : null].filter(Boolean).join(' · ');
-  const editions = [...new Set(files.map(f => f.edition).filter(Boolean))];
+  const editions = m.files ? [...new Set(m.files.map(f => f.edition).filter(Boolean))] : [];
   document.title = m.title ? `${m.title} – Movie Stats` : 'Movie Stats';
-
-  const hero = h('div', { class: 'hero' },
+  return h('div', { class: 'hero' },
     poster(m.backdropPath, 'w780', 'backdrop', { bare: true }),
     h('div', { class: 'hero-inner' },
-      poster(m.posterPath, 'w342', 'poster'),
+      poster(m.posterPath, 'w342', 'poster', { preview: 'w92' }),
       h('div', { class: 'hero-text' },
         h('h1', { text: m.title || 'Untitled' }),
         meta ? h('div', { class: 'meta', text: meta }) : null,
         m.genres?.length ? h('div', { class: 'genres', text: m.genres.join(' · ') }) : null,
         editions.length ? h('div', { class: 'chips' }, editions.map(e => chip(e, 'indigo'))) : null)));
+}
 
-  const content = h('div', { class: 'content' },
+function content(m) {
+  const files = m.files ?? [];
+  return h('div', { class: 'content' },
     m.tagline ? h('p', { class: 'tagline', text: m.tagline }) : null,
     m.overview ? group('Overview', [h('div', { class: 'cell stack' }, h('p', { class: 'overview', text: m.overview }))]) : null,
     ratingsSection(m),
@@ -217,7 +233,6 @@ function page(m) {
     extrasSection(m.extras ?? []),
     subtitlesSection(m.subtitles ?? []),
     infoSection(m));
-  return [hero, content];
 }
 
 function ratingsSection(m) {
