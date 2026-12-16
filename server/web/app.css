@@ -338,7 +338,7 @@ a.cell:active, button.cell:active { background: var(--fill); }
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
-  transition: opacity .45s ease-out;
+  transition: opacity .9s ease-in-out;
 }
 .ambient.on { opacity: 1; }
 .ambient img {
