@@ -220,9 +220,9 @@ function hero(m) {
   const editions = m.files ? [...new Set(m.files.map(f => f.edition).filter(Boolean))] : [];
   document.title = m.title ? `${m.title} – Movie Stats` : 'Movie Stats';
   return h('div', { class: 'hero' },
-    poster(m.backdropPath, 'w780', 'backdrop', { bare: true, sync: true }),
+    poster(m.backdropPath, 'w780', 'backdrop', { bare: true }),
     h('div', { class: 'hero-inner' },
-      poster(m.posterPath, 'w342', 'poster', { preview: 'w92', sync: true }),
+      poster(m.posterPath, 'w342', 'poster', { preview: 'w92' }),
       h('div', { class: 'hero-text' },
         h('h1', { text: m.title || 'Untitled' }),
         meta ? h('div', { class: 'meta', text: meta }) : null,
