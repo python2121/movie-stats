@@ -58,7 +58,6 @@ export function poster(path, size, cls = '', { bare = false, observe = false, pr
   const url = imageURL(path, size);
   if (!url) return box;
   if (preview) box.append(h('img', { class: 'preview', src: imageURL(path, preview), alt: '' }));
-  const onload = e => e.target.classList.add('loaded');
   if (observe && 'IntersectionObserver' in window) {
     const img = h('img', { alt: '', decoding: 'async', onload, dataset: { src: url } });
     box.append(img);
@@ -83,6 +82,14 @@ const deferred = 'IntersectionObserver' in window
   : null;
 
 // crossorigin goes before src so the first fetch is already CORS.
+// Fades in only once decoded: iOS fires load before a large image is
+// decodable, so the fade would run on nothing and the art pop in mid-way.
+export function reveal(img, cls = 'loaded', target = img) {
+  const show = () => target.classList.add(cls);
+  img.decode ? img.decode().then(show, show) : show();
+}
+const onload = e => reveal(e.target);
+
 export const corsImage = (src, attrs) => h('img', { crossorigin: 'anonymous', ...(src ? { src } : {}), alt: '', decoding: 'async', ...attrs });
 
 export function ratingBadge(r) {

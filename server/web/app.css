@@ -329,10 +329,17 @@ a.cell:active, button.cell:active { background: var(--fill); }
 .poster-cell .cap-title { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 
 /* Detail */
+/* Registered so the per-film tint from detail.js eases in rather than
+   snapping: it can land after the art is already showing on a slow link. */
+@property --ambient { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --scrim-top { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+@property --scrim-bottom { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
 [data-route="movie"] {
-  --scrim: color-mix(in srgb, var(--ambient, var(--bg)) 16%, var(--bg));
+  --ambient: var(--bg);
+  --scrim: color-mix(in srgb, var(--ambient) 16%, var(--bg));
   --scrim-top: 70%;
   --scrim-bottom: 94%;
+  transition: --ambient .9s ease-in-out, --scrim-top .9s ease-in-out, --scrim-bottom .9s ease-in-out;
 }
 @media (prefers-color-scheme: dark) {
   [data-route="movie"] { --scrim-top: 55%; --scrim-bottom: 92%; }
@@ -346,6 +353,8 @@ a.cell:active, button.cell:active { background: var(--fill); }
   pointer-events: none;
   opacity: 0;
   transition: opacity .9s ease-in-out;
+  /* A permanent layer: iOS otherwise re-rasterizes the 48px blur when the fade ends. */
+  will-change: opacity;
 }
 .ambient.on { opacity: 1; }
 .ambient img {
@@ -377,7 +386,7 @@ a.cell:active, button.cell:active { background: var(--fill); }
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent 30%, color-mix(in srgb, color-mix(in srgb, var(--ambient, var(--bg)) 35%, var(--bg)) 85%, transparent));
+  background: linear-gradient(to bottom, transparent 30%, color-mix(in srgb, color-mix(in srgb, var(--ambient) 35%, var(--bg)) 85%, transparent));
 }
 .hero-inner {
   position: relative;
@@ -390,7 +399,8 @@ a.cell:active, button.cell:active { background: var(--fill); }
 .hero h1 { font-size: 22px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .hero .meta { font-size: 15px; font-weight: 500; }
 .hero .genres { font-size: 12px; color: var(--text-2); }
-.hero-text { display: grid; gap: 4px; min-width: 0; padding-bottom: 6px; }
+.hero-text { display: grid; gap: 4px; min-width: 0; padding-bottom: 6px; transition: color .5s, text-shadow .5s; }
+.hero .genres { transition: color .5s; }
 [data-ambient="dark"] .hero-text { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .5), 0 0 16px rgba(0, 0, 0, .4); }
 [data-ambient="dark"] .hero .genres { color: rgba(255, 255, 255, .8); }
 [data-ambient="light"] .hero-text { color: #111; text-shadow: 0 0 12px rgba(255, 255, 255, .5); }

@@ -2,7 +2,7 @@ import { getMovie, setRating } from '../api.js';
 import * as fmt from '../format.js';
 import { back } from '../router.js';
 import { patch, find } from '../library-cache.js';
-import { h, chip, typeChip, isRealType, poster, corsImage, imageURL, cell, group, emptyState, loading } from './ui.js';
+import { h, chip, typeChip, isRealType, poster, corsImage, reveal, imageURL, cell, group, emptyState, loading } from './ui.js';
 
 let names;
 export function languageName(code) {
@@ -44,9 +44,12 @@ export function render(section, id) {
     const layer = ambientLayer(m);
     if (!layer) return;
     section.prepend(layer);
-    tint(section, layer.querySelector('img'), m).then(off => {
+    // The layer fades in once its colours are set, so they never change under it.
+    const art = layer.querySelector('img');
+    tint(section, art, m).then(off => {
       if (alive) untint = off;
       else off?.();
+      if (art.isConnected) reveal(art, 'on', layer);
     });
   }).catch(e => {
     if (!alive || e.name === 'AbortError') return;
@@ -78,7 +81,7 @@ function ambientLayer(m) {
   const url = m.backdropPath ? imageURL(m.backdropPath, 'w300') : imageURL(m.posterPath, 'w154');
   if (!url) return null;
   const layer = h('div', { class: 'ambient', 'aria-hidden': 'true' });
-  layer.append(corsImage(url, { onload: () => layer.classList.add('on') }));
+  layer.append(corsImage(url));
   return layer;
 }
 
@@ -87,6 +90,7 @@ const WHITE = [255, 255, 255];
 const OFF_CARD_TEXT = 0.78; // matches the color-mix on .group-title/.tagline in app.css
 const SCRIM_TINT = 0.16; // matches --scrim in app.css
 
+const wait = ms => new Promise(res => setTimeout(() => res(null), ms));
 const loaded = img => new Promise(res => {
   if (!img) res(false);
   else if (img.complete) res(img.naturalWidth > 0);
@@ -152,7 +156,8 @@ function region(px, u0, u1, v0, v1) {
 // poster colour comes from its own CORS copy at a size nothing displays.
 async function tint(root, layerImg, m) {
   const posterCopy = m.backdropPath && m.posterPath ? corsImage(imageURL(m.posterPath, 'w154')) : null;
-  const [art, copy] = await Promise.all([sample(layerImg), sample(posterCopy)]);
+  // The poster copy only refines the colour; a slow one isn't worth waiting for.
+  const [art, copy] = await Promise.all([sample(layerImg), Promise.race([sample(posterCopy), wait(400)])]);
   if (!art || !root.isConnected) return null;
   const b = m.backdropPath ? art : null;
   const p = m.backdropPath ? copy : art;
