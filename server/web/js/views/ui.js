@@ -53,17 +53,18 @@ export const imageURL = (path, size) => (path ? `https://image.tmdb.org/t/p/${si
 // request from an earlier no-CORS cache entry and then rejects it, which left
 // every list thumbnail blank once the sampler started asking for them in CORS mode.
 // `preview` names a smaller, likely cached rendition shown at once underneath.
-export function poster(path, size, cls = '', { bare = false, observe = false, preview = null } = {}) {
+// `sync` decodes on paint, so a repaint can never show the image blank.
+export function poster(path, size, cls = '', { bare = false, observe = false, preview = null, sync = false } = {}) {
   const box = h('div', { class: `ph ${cls}${bare ? ' bare' : ''}`, 'aria-hidden': 'true' });
   const url = imageURL(path, size);
   if (!url) return box;
-  if (preview) box.append(h('img', { class: 'preview', src: imageURL(path, preview), alt: '' }));
+  if (preview) box.append(h('img', { class: 'preview', src: imageURL(path, preview), alt: '', decoding: sync ? 'sync' : null }));
   if (observe && 'IntersectionObserver' in window) {
     const img = h('img', { alt: '', decoding: 'async', onload, dataset: { src: url } });
     box.append(img);
     deferred.observe(img);
   } else {
-    box.append(h('img', { src: url, alt: '', decoding: 'async', loading: 'lazy', onload }));
+    box.append(h('img', { src: url, alt: '', decoding: sync ? 'sync' : 'async', loading: 'lazy', onload }));
   }
   return box;
 }

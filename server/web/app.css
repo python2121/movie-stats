@@ -364,6 +364,7 @@ a.cell:active, button.cell:active { background: var(--fill); }
   object-fit: cover;
   transform: scale(1.2);
   filter: blur(48px) saturate(1.3);
+  will-change: transform;
 }
 .ambient::after {
   content: "";
@@ -382,6 +383,10 @@ a.cell:active, button.cell:active { background: var(--fill); }
 }
 /* Faces and title treatments in TMDB backdrops sit in the upper-middle. */
 .hero .backdrop img { object-position: center 30%; transition-duration: .5s; }
+/* The tint gradients above repaint every frame while --ambient eases. Each
+   image gets its own GPU layer so those repaints never redraw it: iOS may
+   have dropped the decoded pixels and blank the image for a frame each time. */
+.hero .backdrop img, .hero .poster img, .hero .backdrop::after, .ambient::after { will-change: transform; }
 .hero .backdrop::after {
   content: "";
   position: absolute;
