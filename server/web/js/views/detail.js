@@ -1,6 +1,6 @@
 import { getMovie, setRating } from '../api.js';
 import * as fmt from '../format.js';
-import { back, settled } from '../router.js';
+import { back } from '../router.js';
 import { patch, find } from '../library-cache.js';
 import { h, chip, typeChip, isRealType, poster, corsImage, reveal, imageURL, cell, group, emptyState, loading } from './ui.js';
 
@@ -157,9 +157,7 @@ function region(px, u0, u1, v0, v1) {
 async function tint(root, layerImg, m) {
   const posterCopy = m.backdropPath && m.posterPath ? corsImage(imageURL(m.posterPath, 'w154')) : null;
   // The poster copy only refines the colour; a slow one isn't worth waiting for.
-  // settled(): the tint eases in through --ambient, which WebKit would snap
-  // to its end value if the page transition finished mid-ease.
-  const [art, copy] = await Promise.all([sample(layerImg), Promise.race([sample(posterCopy), wait(400)]), settled()]);
+  const [art, copy] = await Promise.all([sample(layerImg), Promise.race([sample(posterCopy), wait(400)])]);
   if (!art || !root.isConnected) return null;
   const b = m.backdropPath ? art : null;
   const p = m.backdropPath ? copy : art;

@@ -23,11 +23,6 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const UPDATE_BUDGET_MS = 500;
 let browserAnimated = false;
 let navToken = 0;
-let settling = Promise.resolve();
-// Resolves once no page transition is running. WebKit ends any running
-// transition of a registered custom property the moment a view transition
-// finishes, so a view that eases one in waits for this first.
-export const settled = () => settling;
 addEventListener('popstate', e => { browserAnimated = !!e.hasUAVisualTransition; });
 
 const onScreen = el => {
@@ -105,7 +100,7 @@ export function start(main, routes, { fallback = 'library', persistent = [], dep
       swap(route, ready).catch(ready);
     }));
     vt.ready.catch(() => {});
-    settling = vt.finished.catch(() => {}).finally(() => {
+    vt.finished.catch(() => {}).finally(() => {
       for (const el of named) el.style.viewTransitionName = '';
       if (token === navToken) delete document.documentElement.dataset.nav;
     });
